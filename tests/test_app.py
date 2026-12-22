@@ -474,3 +474,70 @@ def test_security_intel_scan_and_history(tmp_path):
         assert len(findings) >= 3
     finally:
         db.close()
+
+
+def test_ai_engineering_assistant_grounded_answers(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.ai_engineering_service import AIEngineeringService
+    from app.services.architecture_service import ArchitectureService
+    from app.services.scanner_service import ScannerService
+    from app.services.security_intel_service import SecurityIntelService
+    from app.services.static_analysis_service import StaticAnalysisService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "ai_ws"
+    (ws_dir / "routes").mkdir(parents=True)
+    (ws_dir / "services").mkdir(parents=True)
+    (ws_dir / "routes" / "api.py").write_text("def handle(x):\n    if x:\n        return eval(x)\n    return 0\n")
+    (ws_dir / "services" / "core.py").write_text("def process():\n    return True\n")
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"ai_{unique}@example.com",
+            username=f"ai_{unique}",
+            full_name="AI User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 333001,
+                "name": f"ai-repo-{unique}",
+                "full_name": f"ai_{unique}/ai-repo-{unique}",
+                "owner": {"login": f"ai_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+        StaticAnalysisService(db).analyze_workspace(ws)
+        ArchitectureService(db).discover(ws)
+        SecurityIntelService(db).scan_workspace(ws)
+
+        ai = AIEngineeringService(db)
+        msg1 = ai.ask(user.id, ws, "How does the architecture work and where are security risks?")
+        assert "Modular Monolith" in msg1.content or "Architecture Pattern" in msg1.content
+        assert "Security Score" in msg1.content
+        assert "routes/api.py" in msg1.references_json
+
+        conv = ai.get_or_create_conversation(user.id, ws.id)
+        msgs = ai.list_messages(conv.id)
+        assert len(msgs) == 2
+    finally:
+        db.close()

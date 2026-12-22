@@ -14,6 +14,7 @@ from app.models.user import User
 from app.repositories.analysis_repository import AnalysisRepository
 from app.repositories.file_index_repository import FileIndexRepository
 from app.repositories.workspace_repository import WorkspaceRepository
+from app.services.ai_engineering_service import AIEngineeringService
 from app.services.architecture_service import ArchitectureService
 from app.services.scanner_service import ScannerService
 from app.services.security_intel_service import SecurityIntelService
@@ -463,4 +464,70 @@ def workspace_security(
             "search": q,
             "success": success,
         },
+    )
+
+
+@router.get("/workspaces/{workspace_id}/assistant", response_class=HTMLResponse)
+def workspace_assistant(
+    request: Request,
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the repository-isolated AI Engineering Assistant."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    ai_svc = AIEngineeringService(db)
+    conv = ai_svc.get_or_create_conversation(current_user.id, ws.id)
+    messages = ai_svc.list_messages(conv.id)
+    parsed_messages = [
+        {
+            "role": m.role,
+            "content": m.content,
+            "references": json.loads(m.references_json),
+            "created_at": m.created_at,
+        }
+        for m in messages
+    ]
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/assistant.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"AI Assistant — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "messages": parsed_messages,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/assistant/ask")
+def ask_assistant(
+    workspace_id: int,
+    question: str = Form(...),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Submit an engineering question to the AI Engineering Assistant."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    if question.strip():
+        AIEngineeringService(db).ask(current_user.id, ws, question)
+
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/assistant",
+        status_code=status.HTTP_303_SEE_OTHER,
     )
