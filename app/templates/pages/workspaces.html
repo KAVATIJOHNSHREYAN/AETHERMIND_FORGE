@@ -93,15 +93,33 @@
         </button>
       </form>
 
-      <form method="post" action="/workspaces/{{ ws.id }}/delete">
-        <button
-          type="submit"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold transition"
+      <div class="flex items-center gap-2">
+        <form method="post" action="/workspaces/{{ ws.id }}/scan">
+          <button
+            type="submit"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-semibold transition"
+          >
+            <i data-lucide="scan-search" class="w-3.5 h-3.5"></i>
+            <span>Scan</span>
+          </button>
+        </form>
+        <a
+          href="/workspaces/{{ ws.id }}/explorer"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition"
         >
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-          <span>Delete</span>
-        </button>
-      </form>
+          <i data-lucide="folder-tree" class="w-3.5 h-3.5"></i>
+          <span>Explore</span>
+        </a>
+        <form method="post" action="/workspaces/{{ ws.id }}/delete">
+          <button
+            type="submit"
+            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold transition"
+          >
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Delete</span>
+          </button>
+        </form>
+      </div>
     </div>
   </div>
   {% endfor %}

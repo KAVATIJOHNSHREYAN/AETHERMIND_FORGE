@@ -9,7 +9,9 @@ from app.core.dependencies import require_authenticated_user
 from app.db.session import get_db
 from app.models.repository import Repository
 from app.models.user import User
+from app.repositories.file_index_repository import FileIndexRepository
 from app.repositories.workspace_repository import WorkspaceRepository
+from app.services.scanner_service import ScannerService
 from app.services.workspace_service import WorkspaceError, WorkspaceService
 
 router = APIRouter(tags=["workspaces"])
@@ -128,4 +130,80 @@ def delete_workspace(
     return RedirectResponse(
         url="/workspaces?success=Workspace deleted and storage cleaned up.",
         status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/workspaces/{workspace_id}/scan")
+def scan_workspace(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Run the project scanner and file indexer on a workspace."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(
+            url="/workspaces?error=Workspace not found.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    count = ScannerService(db).scan_workspace(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/explorer?success=Indexed {count} files successfully.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/explorer", response_class=HTMLResponse)
+def workspace_explorer(
+    request: Request,
+    workspace_id: int,
+    q: str = "",
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the interactive file explorer and language distribution for a workspace."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(
+            url="/workspaces?error=Workspace not found.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    index_repo = FileIndexRepository(db)
+    files = index_repo.list_for_workspace(ws.id, search=q)
+    lang_stats = index_repo.get_language_distribution(ws.id)
+
+    # Group files by parent directory for expandable folder view
+    folders: dict[str, list] = {}
+    for f in files:
+        key = f.parent_dir or "(root)"
+        folders.setdefault(key, []).append(f)
+
+    total_files = sum(row[1] for row in lang_stats)
+    total_lines = sum(row[2] for row in lang_stats)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/explorer.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Explorer — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "folders": folders,
+            "lang_stats": lang_stats,
+            "total_files": total_files,
+            "total_lines": total_lines,
+            "search": q,
+            "success": success,
+        },
     )

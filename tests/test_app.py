@@ -217,3 +217,69 @@ def test_workspace_clone_branch_switch_and_cleanup(tmp_path):
         assert not ws_path.exists()
     finally:
         db.close()
+
+
+def test_scanner_exclusions_and_deduplication(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.file_index_repository import FileIndexRepository
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.scanner_service import ScannerService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "scan_ws"
+    (ws_dir / "src").mkdir(parents=True)
+    (ws_dir / "node_modules" / "pkg").mkdir(parents=True)
+    (ws_dir / "__pycache__").mkdir(parents=True)
+    (ws_dir / ".git").mkdir(parents=True)
+
+    (ws_dir / "src" / "main.py").write_text("import os\ndef run():\n    return 1\n")
+    (ws_dir / "node_modules" / "pkg" / "index.js").write_text("console.log('ignored');\n")
+    (ws_dir / "__pycache__" / "main.cpython-312.pyc").write_bytes(b"\x00\x01")
+    (ws_dir / ".git" / "HEAD").write_text("ref: refs/heads/main\n")
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"scan_{unique}@example.com",
+            username=f"scan_{unique}",
+            full_name="Scan User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 777001,
+                "name": f"scan-repo-{unique}",
+                "full_name": f"scan_{unique}/scan-repo-{unique}",
+                "owner": {"login": f"scan_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        scanner = ScannerService(db)
+        count1 = scanner.scan_workspace(ws)
+        count2 = scanner.scan_workspace(ws)  # Re-scan must not duplicate
+        assert count1 == 1
+        assert count2 == 1
+
+        files = FileIndexRepository(db).list_for_workspace(ws.id)
+        assert len(files) == 1
+        assert files[0].relative_path == "src/main.py"
+        assert files[0].language == "Python"
+        assert files[0].line_count == 4
+    finally:
+        db.close()
