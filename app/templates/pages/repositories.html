@@ -103,9 +103,7 @@
     <div>
       <div class="flex items-start justify-between gap-2 mb-2">
         <a
-          href="{{ repo.html_url or '#' }}"
-          target="_blank"
-          rel="noopener noreferrer"
+          href="/repositories/{{ repo.id }}"
           class="font-semibold text-white hover:text-sky-400 transition truncate"
         >
           {{ repo.name }}

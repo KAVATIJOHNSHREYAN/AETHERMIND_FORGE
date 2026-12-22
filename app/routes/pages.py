@@ -195,3 +195,87 @@ def settings_page(
         current_user=current_user,
     )
     return templates.TemplateResponse(request=request, name="pages/settings.html", context=ctx)
+
+
+@router.get("/repositories/{repo_id}", response_class=HTMLResponse)
+def repository_workspace_page(
+    request: Request,
+    repo_id: int,
+    error: str | None = None,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the central internal Repository Engineering Workspace."""
+    from sqlalchemy import select
+    from app.models.repository import Repository
+    from app.repositories.workspace_repository import WorkspaceRepository
+
+    repo = db.scalar(
+        select(Repository).where(
+            Repository.id == repo_id,
+            Repository.user_id == current_user.id,
+        )
+    )
+    if not repo:
+        return RedirectResponse(
+            url="/repositories?error=Repository not found.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    ws = WorkspaceRepository(db).get_by_user_and_repo(current_user.id, repo.id)
+    ctx = _base_context(
+        request,
+        active_page="repositories",
+        page_title=f"{repo.name} — Workspace",
+        current_user=current_user,
+    )
+    ctx.update(
+        {
+            "repo": repo,
+            "workspace": ws,
+            "needs_init": not (ws and ws.status == "ready"),
+            "error": error,
+            "success": success,
+        }
+    )
+    return templates.TemplateResponse(request=request, name="pages/repository_workspace.html", context=ctx)
+
+
+@router.post("/repositories/{repo_id}/initialize")
+def initialize_repository_workspace(
+    repo_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Clone and index a repository into its internal engineering workspace."""
+    from sqlalchemy import select
+    from app.models.repository import Repository
+    from app.services.scanner_service import ScannerService
+    from app.services.workspace_service import WorkspaceError, WorkspaceService
+
+    repo = db.scalar(
+        select(Repository).where(
+            Repository.id == repo_id,
+            Repository.user_id == current_user.id,
+        )
+    )
+    if not repo:
+        return RedirectResponse(
+            url="/repositories?error=Repository not found.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    try:
+        ws = WorkspaceService(db).clone_or_sync(current_user, repo)
+        ScannerService(db).scan_workspace(ws)
+    except WorkspaceError as exc:
+        return RedirectResponse(
+            url=f"/repositories/{repo_id}?error={str(exc)}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    return RedirectResponse(
+        url=f"/repositories/{repo_id}?success=Workspace initialized and indexed.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
