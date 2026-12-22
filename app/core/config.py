@@ -16,6 +16,12 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./aethermind_forge.db"
     SECRET_KEY: str = "change-me-in-production-use-a-strong-random-key"
 
+    # Authentication / JWT
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
+    COOKIE_NAME: str = "aethermind_session"
+    COOKIE_SECURE: bool = False  # Set True in production HTTPS
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
