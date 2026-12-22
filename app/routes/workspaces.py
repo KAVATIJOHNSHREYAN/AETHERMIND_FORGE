@@ -8,11 +8,13 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.dependencies import require_authenticated_user
 from app.db.session import SessionLocal, get_db
+from app.models.architecture import ArchitectureReport
 from app.models.repository import Repository
 from app.models.user import User
 from app.repositories.analysis_repository import AnalysisRepository
 from app.repositories.file_index_repository import FileIndexRepository
 from app.repositories.workspace_repository import WorkspaceRepository
+from app.services.architecture_service import ArchitectureService
 from app.services.scanner_service import ScannerService
 from app.services.static_analysis_service import StaticAnalysisService
 from app.services.workspace_service import WorkspaceError, WorkspaceService
@@ -334,5 +336,65 @@ def file_inspection_page(
             "fa": fa,
             "issues": json.loads(fa.issues_json),
             "metrics": json.loads(fa.metrics_json),
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/architecture/discover")
+def discover_architecture(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Run architecture discovery on an indexed workspace."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    report = ArchitectureService(db).discover(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/architecture?success=Detected {report.detected_pattern} ({report.confidence_score}% confidence).",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/architecture", response_class=HTMLResponse)
+def workspace_architecture(
+    request: Request,
+    workspace_id: int,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the interactive architecture discovery dashboard."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    report = db.scalar(
+        select(ArchitectureReport).where(ArchitectureReport.workspace_id == ws.id)
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/architecture.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Architecture — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "report": report,
+            "layers": json.loads(report.layers_json) if report else [],
+            "components": json.loads(report.components_json) if report else [],
+            "dependencies": json.loads(report.dependencies_json) if report else [],
+            "circular_deps": json.loads(report.circular_deps_json) if report else [],
+            "success": success,
         },
     )

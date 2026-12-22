@@ -353,3 +353,62 @@ def test_static_analysis_engine_and_deduplication(tmp_path):
         assert len(file_items) == 2
     finally:
         db.close()
+
+
+def test_architecture_discovery_and_circular_deps(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.architecture_service import ArchitectureService
+    from app.services.scanner_service import ScannerService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "arch_ws"
+    for d in ["routes", "services", "repositories", "models"]:
+        (ws_dir / d).mkdir(parents=True)
+
+    (ws_dir / "routes" / "api.py").write_text("from services import svc\n")
+    (ws_dir / "services" / "svc.py").write_text("from repositories import repo\n")
+    (ws_dir / "repositories" / "repo.py").write_text("from services import svc\nfrom models import item\n")
+    (ws_dir / "models" / "item.py").write_text("class Item:\n    pass\n")
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"arch_{unique}@example.com",
+            username=f"arch_{unique}",
+            full_name="Architect",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 555001,
+                "name": f"arch-repo-{unique}",
+                "full_name": f"arch_{unique}/arch-repo-{unique}",
+                "owner": {"login": f"arch_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+        report = ArchitectureService(db).discover(ws)
+        assert report.detected_pattern == "Clean / Layered Architecture"
+        assert report.confidence_score >= 90.0
+        assert "flowchart LR" in report.mermaid_diagram
+        assert "services" in report.circular_deps_json
+    finally:
+        db.close()
