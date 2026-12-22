@@ -20,10 +20,13 @@ from app.services.api_discovery_service import APIDiscoveryService
 from app.services.architecture_service import ArchitectureService
 from app.services.db_intel_service import DatabaseIntelService
 from app.services.documentation_service import DocumentationService
+from app.services.enterprise_report_service import EnterpriseReportService
 from app.services.health_score_service import HealthScoreService
+from app.services.pr_review_service import PRReviewService
 from app.services.refactoring_planner_service import RefactoringPlannerService
 from app.services.scanner_service import ScannerService
 from app.services.security_intel_service import SecurityIntelService
+from app.services.semantic_search_service import SemanticSearchService
 from app.services.static_analysis_service import StaticAnalysisService
 from app.services.workspace_service import WorkspaceError, WorkspaceService
 
@@ -1063,3 +1066,184 @@ def create_architect_plan(
         url=f"/workspaces/{workspace_id}/architect?plan_id={plan.id}&success=Generated Evolution Strategy v{plan.version_number}.",
         status_code=status.HTTP_303_SEE_OTHER,
     )
+
+
+@router.get("/workspaces/{workspace_id}/search", response_class=HTMLResponse)
+def workspace_semantic_search(
+    request: Request,
+    workspace_id: int,
+    q: str = "",
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render Semantic Code Search & Knowledge Graph."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    results = SemanticSearchService(db).search(ws.id, q) if q.strip() else []
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/search.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Semantic Search — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "query": q,
+            "results": results,
+            "success": success,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/search/index")
+def build_semantic_index(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+    count = SemanticSearchService(db).build_index(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/search?success=Indexed {count} files for semantic search.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/pr-review", response_class=HTMLResponse)
+def workspace_pr_review(
+    request: Request,
+    workspace_id: int,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render AI Pull Request & Diff Review dashboard."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    reviews = PRReviewService(db).list_reviews(ws.id)
+    latest = reviews[0] if reviews else None
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/pr_review.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"PR Review — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "review": latest,
+            "findings": json.loads(latest.findings_json) if latest else [],
+            "success": success,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/pr-review/run")
+def run_pr_review(
+    workspace_id: int,
+    base_ref: str = Form("HEAD~1"),
+    head_ref: str = Form("HEAD"),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+    rep = PRReviewService(db).review_diff(ws, base_ref=base_ref, head_ref=head_ref)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/pr-review?success=Review complete (Merge Readiness: {rep.merge_readiness_score}/100).",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/reports", response_class=HTMLResponse)
+def workspace_reports(
+    request: Request,
+    workspace_id: int,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render Enterprise Reporting & Export Center."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    reports = EnterpriseReportService(db).list_reports(ws.id)
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/reports.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Reports — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "reports": reports,
+            "success": success,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/reports/generate")
+def generate_enterprise_report(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+    rep = EnterpriseReportService(db).generate(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/reports?success=Generated Executive Report v{rep.version_number}.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/reports/{report_id}/export")
+def export_enterprise_report(
+    workspace_id: int,
+    report_id: int,
+    fmt: str = "md",
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+    svc = EnterpriseReportService(db)
+    rep = svc.get_report(report_id, ws.id)
+    if not rep:
+        return RedirectResponse(url=f"/workspaces/{workspace_id}/reports", status_code=status.HTTP_303_SEE_OTHER)
+    if fmt == "html":
+        return Response(content=svc.export_html(rep), media_type="text/html", headers={"Content-Disposition": f'attachment; filename="report-v{rep.version_number}.html"'})
+    if fmt == "json":
+        return Response(content=rep.payload_json, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="report-v{rep.version_number}.json"'})
+    return Response(content=rep.content_markdown, media_type="text/markdown", headers={"Content-Disposition": f'attachment; filename="report-v{rep.version_number}.md"'})

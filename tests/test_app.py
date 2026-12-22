@@ -882,3 +882,81 @@ def test_database_intel_and_ai_architect(tmp_path):
         assert "2 tables" in p2.strategy_markdown
     finally:
         db.close()
+
+
+def test_phases_16_to_18_search_pr_and_reports(tmp_path):
+    import subprocess
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.enterprise_report_service import EnterpriseReportService
+    from app.services.pr_review_service import PRReviewService
+    from app.services.scanner_service import ScannerService
+    from app.services.semantic_search_service import SemanticSearchService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "p16_18_ws"
+    ws_dir.mkdir()
+    subprocess.run(["git", "init", "-b", "main"], cwd=ws_dir, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "t@example.com"], cwd=ws_dir, check=True)
+    subprocess.run(["git", "config", "user.name", "T"], cwd=ws_dir, check=True)
+    (ws_dir / "auth.py").write_text("def verify_jwt_token(token):\n    return True\n")
+    subprocess.run(["git", "add", "."], cwd=ws_dir, check=True)
+    subprocess.run(["git", "commit", "-m", "c1"], cwd=ws_dir, check=True, capture_output=True)
+    (ws_dir / "pay.py").write_text("def charge(x):\n    return eval(x)\n")
+    subprocess.run(["git", "add", "."], cwd=ws_dir, check=True)
+    subprocess.run(["git", "commit", "-m", "c2"], cwd=ws_dir, check=True, capture_output=True)
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"p16_{unique}@example.com",
+            username=f"p16_{unique}",
+            full_name="P16 User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 369001,
+                "name": f"p16-repo-{unique}",
+                "full_name": f"p16_{unique}/p16-repo-{unique}",
+                "owner": {"login": f"p16_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+
+        # Phase 16: Semantic Search
+        sem = SemanticSearchService(db)
+        assert sem.build_index(ws) == 2
+        hits = sem.search(ws.id, "Where is jwt token verified?")
+        assert len(hits) >= 1
+        assert hits[0]["relative_path"] == "auth.py"
+
+        # Phase 17: PR Review
+        pr = PRReviewService(db).review_diff(ws, "HEAD~1", "HEAD")
+        assert pr.files_changed == 1
+        assert pr.merge_readiness_score < 100.0  # eval() flagged
+
+        # Phase 18: Enterprise Reporting
+        rep_svc = EnterpriseReportService(db)
+        rep = rep_svc.generate(ws)
+        assert rep.version_number == 1
+        assert "<!DOCTYPE html>" in rep_svc.export_html(rep)
+    finally:
+        db.close()
