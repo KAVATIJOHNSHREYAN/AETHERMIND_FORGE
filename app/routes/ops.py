@@ -7,6 +7,7 @@ from app.core.config import get_settings
 from app.core.dependencies import require_authenticated_user
 from app.db.session import get_db
 from app.models.user import User
+from app.services.admin_governance_service import AdminGovernanceService
 from app.services.ai_provider_service import AIProviderService
 from app.services.automation_service import AutomationService
 from app.services.collaboration_service import CollaborationService
@@ -329,3 +330,66 @@ def add_external_integration(
 ):
     rec = IntegrationHubService(db).add_integration(current_user.id, provider, name, credential)
     return RedirectResponse(url=f"/integrations?success=Connected {rec.provider} ({rec.name}).", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/admin", response_class=HTMLResponse)
+def admin_console_page(
+    request: Request,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    gov = AdminGovernanceService(db)
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/admin.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "admin",
+            "page_title": "Admin Console",
+            "current_user": current_user,
+            "overview": gov.get_overview(),
+            "flags": gov.list_feature_flags(),
+            "success": success,
+        },
+    )
+
+
+@router.post("/admin/flags")
+def upsert_feature_flag(
+    key: str = Form(...),
+    enabled: bool = Form(True),
+    description: str = Form(""),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    flag = AdminGovernanceService(db).set_feature_flag(key, enabled, description)
+    return RedirectResponse(url=f"/admin?success=Updated flag {flag.key}.", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/performance", response_class=HTMLResponse)
+def performance_page(
+    request: Request,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    metrics = OpsService(db).get_system_metrics()
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/performance.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "performance",
+            "page_title": "Performance & Readiness",
+            "current_user": current_user,
+            "metrics": metrics,
+        },
+    )

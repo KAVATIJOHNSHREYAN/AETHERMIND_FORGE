@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl sm:text-3xl font-bold text-white">Performance & Production Readiness</h1>
+  <p class="text-sm text-slate-400 mt-1">Aethermind Forge v{{ app_version }} — GZip compression, connection pooling, and health telemetry.</p>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+  <div class="glass-panel rounded-2xl p-5">
+    <span class="text-xs text-slate-400">Release Version</span>
+    <div class="text-2xl font-bold text-sky-400 mt-1">v{{ metrics.version }}</div>
+  </div>
+  <div class="glass-panel rounded-2xl p-5">
+    <span class="text-xs text-slate-400">Python Runtime</span>
+    <div class="text-2xl font-bold text-white mt-1">{{ metrics.python_version }}</div>
+  </div>
+  <div class="glass-panel rounded-2xl p-5">
+    <span class="text-xs text-slate-400">Database Pool</span>
+    <div class="text-2xl font-bold text-emerald-400 mt-1 uppercase">{{ metrics.database_status }}</div>
+  </div>
+</div>
+{% endblock %}

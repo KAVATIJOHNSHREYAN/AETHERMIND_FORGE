@@ -1116,3 +1116,27 @@ def test_phases_25_to_27_automation_integrations_and_copilot(tmp_path):
         assert len(cop.list_sessions(user.id, ws.id)) == 1
     finally:
         db.close()
+
+
+def test_phases_28_to_30_admin_governance_and_v1_release():
+    from app.db.session import SessionLocal
+    from app.services.admin_governance_service import AdminGovernanceService
+
+    res = client.get("/api/v1/health")
+    assert res.status_code == 200
+    assert res.json()["version"] == "1.0.0"
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        gov = AdminGovernanceService(db)
+        flag = gov.set_feature_flag(f"flag_{unique}", True, "Enable v1 feature")
+        assert flag.enabled is True
+        gov.set_feature_flag(f"flag_{unique}", False)
+        flags = [f for f in gov.list_feature_flags() if f.key == f"flag_{unique}"]
+        assert len(flags) == 1
+        assert flags[0].enabled is False
+        overview = gov.get_overview()
+        assert "users" in overview
+    finally:
+        db.close()

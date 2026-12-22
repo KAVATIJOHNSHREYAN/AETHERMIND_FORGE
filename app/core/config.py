@@ -6,7 +6,7 @@ class Settings(BaseSettings):
     """Centralized application settings loaded from environment variables / .env."""
 
     APP_NAME: str = "Aethermind Forge"
-    APP_VERSION: str = "0.1.0"
+    APP_VERSION: str = "1.0.0"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 

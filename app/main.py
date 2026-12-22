@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import get_settings
@@ -30,6 +31,7 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    application.add_middleware(GZipMiddleware, minimum_size=500)
     application.mount("/static", StaticFiles(directory="app/static"), name="static")
     application.include_router(pages.router)
     application.include_router(auth.router)

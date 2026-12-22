@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl sm:text-3xl font-bold text-white">Enterprise Administration Console</h1>
+  <p class="text-sm text-slate-400 mt-1">Platform-wide governance, feature flags, and operational overview.</p>
+</div>
+{% if success %}<div class="mb-4 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">{{ success }}</div>{% endif %}
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+  {% for label, val in [
+    ('Users', overview.users),
+    ('Organizations', overview.organizations),
+    ('Repositories', overview.repositories),
+    ('Workspaces', overview.workspaces),
+    ('Plugins', overview.plugins),
+    ('Workflows', overview.workflows)
+  ] %}
+  <div class="glass-panel rounded-2xl p-4">
+    <span class="text-xs text-slate-400">{{ label }}</span>
+    <div class="text-2xl font-bold text-white mt-1">{{ val }}</div>
+  </div>
+  {% endfor %}
+</div>
+<div class="glass-panel rounded-2xl p-5 space-y-4">
+  <h2 class="text-sm font-semibold text-white">Feature Flags</h2>
+  <form method="post" action="/admin/flags" class="flex flex-wrap gap-2">
+    <input type="text" name="key" required placeholder="Flag key (e.g. enable_copilot_streaming)" class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
+    <input type="text" name="description" placeholder="Description" class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
+    <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-semibold text-xs">Save Flag</button>
+  </form>
+  <div class="space-y-2 text-xs">
+    {% for f in flags %}
+    <div class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex justify-between">
+      <span class="text-white font-medium">{{ f.key }} — <span class="text-slate-400">{{ f.description }}</span></span>
+      <span class="{{ 'text-emerald-400' if f.enabled else 'text-slate-500' }} font-semibold">{{ 'ON' if f.enabled else 'OFF' }}</span>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
