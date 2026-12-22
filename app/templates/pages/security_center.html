@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl sm:text-3xl font-bold text-white">Enterprise Security & Compliance Center</h1>
+  <p class="text-sm text-slate-400 mt-1">API key management, audit trails, and governance readiness.</p>
+</div>
+{% if new_key %}
+<div class="mb-6 px-4 py-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
+  <strong>New API Key (copy now, shown once):</strong> <code>{{ new_key }}</code>
+</div>
+{% endif %}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <div class="glass-panel rounded-2xl p-5 space-y-4">
+    <h2 class="text-sm font-semibold text-white">API Keys</h2>
+    <form method="post" action="/security-center/api-keys" class="flex gap-2">
+      <input type="text" name="name" required placeholder="Key label (e.g. CI Pipeline)" class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
+      <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-semibold text-xs">Generate Key</button>
+    </form>
+    <div class="space-y-2 text-xs">
+      {% for k in api_keys %}
+      <div class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex justify-between">
+        <span class="text-white font-medium">{{ k.name }}</span>
+        <code class="text-sky-300">{{ k.key_prefix }}...</code>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="glass-panel rounded-2xl p-5 space-y-3">
+    <h2 class="text-sm font-semibold text-white">Security Audit Trail</h2>
+    <div class="space-y-2 text-xs">
+      {% for ev in audit_events %}
+      <div class="py-1.5 border-b border-slate-800/60 text-slate-300">
+        <strong class="text-sky-300">{{ ev.event_type }}</strong> — {{ ev.details }}
+      </div>
+      {% else %}
+      <p class="text-slate-400">No security audit events recorded yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

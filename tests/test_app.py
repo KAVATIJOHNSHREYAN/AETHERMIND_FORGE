@@ -1001,3 +1001,48 @@ def test_phases_19_to_21_collaboration_jobs_and_ops():
         assert metrics["total_users"] >= 1
     finally:
         db.close()
+
+
+def test_phases_22_to_24_plugins_ai_and_compliance():
+    from app.db.session import SessionLocal
+    from app.repositories.user_repository import UserRepository
+    from app.services.ai_provider_service import AIProviderService
+    from app.services.compliance_service import ComplianceService
+    from app.services.plugin_service import PluginService
+    from app.core.security import hash_password
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"p22_{unique}@example.com",
+            username=f"p22_{unique}",
+            full_name="P22 User",
+            hashed_password=hash_password("Password123!"),
+        )
+
+        # Phase 22: Plugins
+        p_svc = PluginService(db)
+        plugin = p_svc.install_plugin(f"sonar-bridge-{unique}", "1.2.0", "SonarQube bridge")
+        assert plugin.enabled is True
+        toggled = p_svc.toggle_plugin(plugin.id)
+        assert toggled.enabled is False
+
+        # Phase 23: Multi-AI Provider & Prompt Studio
+        ai_svc = AIProviderService(db)
+        ai_svc.add_provider("Ollama", "llama3.1")
+        assert len(ai_svc.list_providers()) >= 1
+        pt1 = ai_svc.save_prompt(f"review-{unique}", "Review code carefully.")
+        pt2 = ai_svc.save_prompt(f"review-{unique}", "Review code with security focus.")
+        assert pt1.version_number == 1
+        assert pt2.version_number == 2
+
+        # Phase 24: Enterprise Security & Compliance
+        comp = ComplianceService(db)
+        rec, raw = comp.create_api_key(user.id, "CI Runner")
+        assert raw.startswith("amf_")
+        assert rec.key_hash != raw
+        assert len(comp.list_api_keys(user.id)) == 1
+        assert len(comp.list_audit_events()) >= 1
+    finally:
+        db.close()

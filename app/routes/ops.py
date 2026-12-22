@@ -7,9 +7,12 @@ from app.core.config import get_settings
 from app.core.dependencies import require_authenticated_user
 from app.db.session import get_db
 from app.models.user import User
+from app.services.ai_provider_service import AIProviderService
 from app.services.collaboration_service import CollaborationService
+from app.services.compliance_service import ComplianceService
 from app.services.job_queue_service import JobQueueService
 from app.services.ops_service import OpsService
+from app.services.plugin_service import PluginService
 
 router = APIRouter(tags=["enterprise"])
 templates = Jinja2Templates(directory="app/templates")
@@ -102,3 +105,137 @@ def ops_page(
             "metrics": metrics,
         },
     )
+
+
+@router.get("/plugins", response_class=HTMLResponse)
+def plugins_page(
+    request: Request,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    plugins = PluginService(db).list_plugins()
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/plugins.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "plugins",
+            "page_title": "Plugin Marketplace",
+            "current_user": current_user,
+            "plugins": plugins,
+            "success": success,
+        },
+    )
+
+
+@router.post("/plugins/install")
+def install_plugin(
+    name: str = Form(...),
+    version: str = Form("1.0.0"),
+    description: str = Form(""),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    p = PluginService(db).install_plugin(name, version=version, description=description)
+    return RedirectResponse(url=f"/plugins?success=Installed plugin {p.name} v{p.version}.", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/plugins/{plugin_id}/toggle")
+def toggle_plugin(
+    plugin_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    PluginService(db).toggle_plugin(plugin_id)
+    return RedirectResponse(url="/plugins", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/ai-studio", response_class=HTMLResponse)
+def ai_studio_page(
+    request: Request,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    svc = AIProviderService(db)
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/ai_studio.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "ai_studio",
+            "page_title": "AI Provider & Prompt Studio",
+            "current_user": current_user,
+            "providers": svc.list_providers(),
+            "prompts": svc.list_prompts(),
+            "success": success,
+        },
+    )
+
+
+@router.post("/ai-studio/providers")
+def add_ai_provider(
+    provider_name: str = Form(...),
+    model_name: str = Form(...),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    AIProviderService(db).add_provider(provider_name, model_name)
+    return RedirectResponse(url="/ai-studio?success=Added AI provider.", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/ai-studio/prompts")
+def save_prompt_template(
+    slug: str = Form(...),
+    system_prompt: str = Form(...),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    pt = AIProviderService(db).save_prompt(slug, system_prompt)
+    return RedirectResponse(url=f"/ai-studio?success=Saved prompt {pt.slug} v{pt.version_number}.", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/security-center", response_class=HTMLResponse)
+def security_center_page(
+    request: Request,
+    new_key: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    comp = ComplianceService(db)
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/security_center.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "security_center",
+            "page_title": "Enterprise Security & Compliance",
+            "current_user": current_user,
+            "api_keys": comp.list_api_keys(current_user.id),
+            "audit_events": comp.list_audit_events(),
+            "new_key": new_key,
+        },
+    )
+
+
+@router.post("/security-center/api-keys")
+def create_enterprise_api_key(
+    name: str = Form(...),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    _, raw = ComplianceService(db).create_api_key(current_user.id, name)
+    return RedirectResponse(url=f"/security-center?new_key={raw}", status_code=status.HTTP_303_SEE_OTHER)
