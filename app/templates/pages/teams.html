@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-6">
+  <h1 class="text-2xl sm:text-3xl font-bold text-white">Team Workspace & Collaboration</h1>
+  <p class="text-sm text-slate-400 mt-1">Organizations, RBAC roles, activity audit trail, and notifications.</p>
+</div>
+{% if success %}<div class="mb-4 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">{{ success }}</div>{% endif %}
+<form method="post" action="/teams/create" class="glass-panel rounded-2xl p-3 flex gap-2 mb-6 max-w-lg">
+  <input type="text" name="name" required placeholder="New organization name..." class="flex-1 bg-transparent text-sm text-white px-3 py-1.5 focus:outline-none" />
+  <button type="submit" class="px-4 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs">Create Org</button>
+</form>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+  <div class="glass-panel rounded-2xl p-5">
+    <h2 class="text-sm font-semibold text-white mb-3">Your Organizations</h2>
+    <div class="space-y-2 text-xs">
+      {% for o in orgs %}
+      <div class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 text-white font-semibold">{{ o.name }}</div>
+      {% else %}
+      <p class="text-slate-400">No organizations yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="glass-panel rounded-2xl p-5">
+    <h2 class="text-sm font-semibold text-white mb-3">Recent Activity</h2>
+    <div class="space-y-2 text-xs">
+      {% for a in activity %}
+      <div class="py-1.5 border-b border-slate-800/60 text-slate-300">
+        <strong class="text-sky-300">{{ a.action }}</strong> — {{ a.target }}
+      </div>
+      {% else %}
+      <p class="text-slate-400">No recent activity.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -960,3 +960,44 @@ def test_phases_16_to_18_search_pr_and_reports(tmp_path):
         assert "<!DOCTYPE html>" in rep_svc.export_html(rep)
     finally:
         db.close()
+
+
+def test_phases_19_to_21_collaboration_jobs_and_ops():
+    from app.db.session import SessionLocal
+    from app.repositories.user_repository import UserRepository
+    from app.services.collaboration_service import CollaborationService
+    from app.services.job_queue_service import JobQueueService
+    from app.services.ops_service import OpsService
+    from app.core.security import hash_password
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"ops_{unique}@example.com",
+            username=f"ops_{unique}",
+            full_name="Ops User",
+            hashed_password=hash_password("Password123!"),
+        )
+
+        # Phase 19: Collaboration
+        collab = CollaborationService(db)
+        org = collab.create_organization(user.id, f"Org-{unique}")
+        assert len(collab.list_user_organizations(user.id)) == 1
+        assert len(collab.list_activity(user.id)) >= 1
+        collab.notify(user.id, "Scan completed")
+        assert len(collab.list_notifications(user.id)) == 1
+
+        # Phase 20: Background Jobs
+        jq = JobQueueService(db)
+        job = jq.enqueue(user.id, "static_analysis")
+        assert job.status == "queued"
+        jq.mark_completed(job, "Analyzed 10 files")
+        assert jq.list_jobs(user.id)[0].status == "completed"
+
+        # Phase 21: Ops Metrics
+        metrics = OpsService(db).get_system_metrics()
+        assert metrics["database_status"] == "healthy"
+        assert metrics["total_users"] >= 1
+    finally:
+        db.close()
