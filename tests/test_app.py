@@ -94,3 +94,58 @@ def test_full_auth_lifecycle():
         )
         assert good_login.status_code == 303
         assert good_login.headers["location"] == "/dashboard"
+
+
+def test_token_encryption_roundtrip():
+    from app.core.security import decrypt_token, encrypt_token
+
+    raw = "gho_super_secret_token_12345"
+    encrypted = encrypt_token(raw)
+    assert encrypted != raw
+    assert decrypt_token(encrypted) == raw
+    assert decrypt_token("invalid-token") is None
+
+
+def test_repository_upsert_and_search():
+    from app.db.session import SessionLocal
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.core.security import hash_password
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"gh_{unique}@example.com",
+            username=f"gh_{unique}",
+            full_name="GH User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo_store = RepositoryRepository(db)
+        sample = {
+            "id": 999001,
+            "name": f"forge-{unique}",
+            "full_name": f"gh_{unique}/forge-{unique}",
+            "owner": {"login": f"gh_{unique}"},
+            "description": "Engineering intelligence",
+            "html_url": f"https://github.com/gh_{unique}/forge-{unique}",
+            "default_branch": "main",
+            "language": "Python",
+            "stargazers_count": 42,
+            "forks_count": 5,
+            "open_issues_count": 1,
+            "private": False,
+            "pushed_at": "2026-12-22T12:00:00Z",
+        }
+        repo1 = repo_store.upsert_from_github(user.id, sample)
+        # Upsert again with updated stars -> no duplicate
+        sample["stargazers_count"] = 50
+        repo2 = repo_store.upsert_from_github(user.id, sample)
+        assert repo1.id == repo2.id
+        assert repo2.stars_count == 50
+
+        items, total = repo_store.list_for_user(user.id, search="Python")
+        assert total == 1
+        assert items[0].full_name == sample["full_name"]
+    finally:
+        db.close()

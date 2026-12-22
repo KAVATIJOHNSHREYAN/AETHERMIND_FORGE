@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     COOKIE_NAME: str = "aethermind_session"
     COOKIE_SECURE: bool = False  # Set True in production HTTPS
 
+    # GitHub OAuth
+    GITHUB_CLIENT_ID: str = ""
+    GITHUB_CLIENT_SECRET: str = ""
+    GITHUB_REDIRECT_URI: str = "http://localhost:8000/auth/github/callback"
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

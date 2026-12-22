@@ -1,6 +1,9 @@
+import base64
 from datetime import datetime, timedelta, timezone
+import hashlib
 import secrets
 import bcrypt
+from cryptography.fernet import Fernet, InvalidToken
 from jose import JWTError, jwt
 
 from app.core.config import get_settings
@@ -50,3 +53,23 @@ def decode_access_token(token: str) -> dict | None:
 def generate_verification_token() -> str:
     """Generate a URL-safe email verification placeholder token."""
     return secrets.token_urlsafe(32)
+
+
+def _get_fernet() -> Fernet:
+    """Derive a deterministic Fernet key from SECRET_KEY."""
+    settings = get_settings()
+    digest = hashlib.sha256(settings.SECRET_KEY.encode("utf-8")).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def encrypt_token(plain_token: str) -> str:
+    """Encrypt a sensitive OAuth access token for database storage."""
+    return _get_fernet().encrypt(plain_token.encode("utf-8")).decode("utf-8")
+
+
+def decrypt_token(encrypted_token: str) -> str | None:
+    """Decrypt a stored OAuth access token; return None if invalid."""
+    try:
+        return _get_fernet().decrypt(encrypted_token.encode("utf-8")).decode("utf-8")
+    except InvalidToken:
+        return None

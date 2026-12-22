@@ -1,3 +1,4 @@
+import secrets
 from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
@@ -11,6 +12,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import ProfileUpdateSchema, UserLoginSchema, UserRegisterSchema
 from app.services.auth_service import AuthError, AuthService
+from app.services.github_service import GitHubAPIError, GitHubService
 
 router = APIRouter(tags=["auth"])
 templates = Jinja2Templates(directory="app/templates")
@@ -209,3 +211,73 @@ def profile_update(
             success="Profile updated successfully.",
         ),
     )
+
+
+@router.get("/auth/github/login")
+def github_oauth_login(
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Redirect authenticated user to GitHub OAuth authorization."""
+    state = secrets.token_urlsafe(24)
+    try:
+        authorize_url = GitHubService(db).get_authorize_url(state=state)
+    except GitHubAPIError as exc:
+        return RedirectResponse(
+            url=f"/repositories?error={str(exc)}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    response = RedirectResponse(url=authorize_url, status_code=status.HTTP_303_SEE_OTHER)
+    response.set_cookie(
+        key="github_oauth_state",
+        value=state,
+        httponly=True,
+        samesite="lax",
+        max_age=300,
+        path="/",
+    )
+    return response
+
+
+@router.get("/auth/github/callback")
+def github_oauth_callback(
+    request: Request,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Handle GitHub OAuth callback, encrypt token, and sync repositories."""
+    if error:
+        return RedirectResponse(
+            url=f"/repositories?error=GitHub authorization denied: {error}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    expected_state = request.cookies.get("github_oauth_state")
+    if not code or not state or not expected_state or state != expected_state:
+        return RedirectResponse(
+            url="/repositories?error=Invalid OAuth state. Please try again.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    gh = GitHubService(db)
+    try:
+        access_token = gh.exchange_code_for_token(code)
+        profile = gh.fetch_github_profile(access_token)
+        gh.connect_user_github(current_user, access_token, profile)
+        synced = gh.sync_user_repositories(current_user)
+    except GitHubAPIError as exc:
+        return RedirectResponse(
+            url=f"/repositories?error={str(exc)}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    response = RedirectResponse(
+        url=f"/repositories?success=Connected GitHub (@{current_user.github_username}) and synced {synced} repositories.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+    response.delete_cookie(key="github_oauth_state", path="/")
+    return response

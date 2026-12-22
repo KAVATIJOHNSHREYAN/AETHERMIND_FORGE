@@ -1,10 +1,15 @@
-from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse
+import math
+from fastapi import APIRouter, Depends, Request, status
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.dependencies import get_current_user_optional, require_authenticated_user
+from app.db.session import get_db
 from app.models.user import User
+from app.repositories.repository_repository import RepositoryRepository
+from app.services.github_service import GitHubAPIError, GitHubService
 from app.services.platform_service import get_hero_metrics, get_platform_features
 
 router = APIRouter(tags=["pages"])
@@ -66,16 +71,58 @@ def dashboard_page(
 @router.get("/repositories", response_class=HTMLResponse)
 def repositories_page(
     request: Request,
+    q: str = "",
+    page: int = 1,
+    success: str | None = None,
+    error: str | None = None,
     current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    """Render the tracked repositories overview (protected)."""
+    """Render the tracked repositories overview with search & pagination (protected)."""
+    per_page = 9
+    repos, total = RepositoryRepository(db).list_for_user(
+        current_user.id, search=q, page=page, per_page=per_page
+    )
+    total_pages = max(1, math.ceil(total / per_page))
+
     ctx = _base_context(
         request,
         active_page="repositories",
         page_title="Repositories",
         current_user=current_user,
     )
+    ctx.update(
+        {
+            "repos": repos,
+            "total_repos": total,
+            "page": max(1, min(page, total_pages)),
+            "total_pages": total_pages,
+            "search": q,
+            "github_connected": bool(current_user.github_token_encrypted),
+            "success": success,
+            "error": error,
+        }
+    )
     return templates.TemplateResponse(request=request, name="pages/repositories.html", context=ctx)
+
+
+@router.post("/repositories/sync")
+def sync_repositories(
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Trigger manual GitHub repository synchronization."""
+    try:
+        synced = GitHubService(db).sync_user_repositories(current_user)
+    except GitHubAPIError as exc:
+        return RedirectResponse(
+            url=f"/repositories?error={str(exc)}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    return RedirectResponse(
+        url=f"/repositories?success=Synced {synced} repositories from GitHub.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
 
 
 @router.get("/analytics", response_class=HTMLResponse)
