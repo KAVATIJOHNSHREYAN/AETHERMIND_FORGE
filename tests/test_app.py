@@ -1140,3 +1140,43 @@ def test_phases_28_to_30_admin_governance_and_v1_release():
         assert "users" in overview
     finally:
         db.close()
+
+
+def test_e2e_all_authenticated_pages_render():
+    unique = uuid.uuid4().hex[:8]
+    with TestClient(app) as auth_client:
+        reg = auth_client.post(
+            "/register",
+            data={
+                "email": f"e2e_{unique}@example.com",
+                "username": f"e2e_{unique}",
+                "full_name": "E2E User",
+                "password": "StrongPassword123!",
+            },
+            follow_redirects=False,
+        )
+        assert reg.status_code == 303
+
+        pages = [
+            "/",
+            "/dashboard",
+            "/repositories",
+            "/workspaces",
+            "/analytics",
+            "/settings",
+            "/profile",
+            "/teams",
+            "/jobs",
+            "/ops",
+            "/plugins",
+            "/ai-studio",
+            "/security-center",
+            "/automation",
+            "/integrations",
+            "/admin",
+            "/performance",
+        ]
+        for path in pages:
+            res = auth_client.get(path)
+            assert res.status_code == 200, f"Page {path} failed with {res.status_code}"
+            assert "Aethermind Forge" in res.text
