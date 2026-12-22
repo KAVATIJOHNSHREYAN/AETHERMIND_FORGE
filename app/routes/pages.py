@@ -1,5 +1,6 @@
 import math
-from fastapi import APIRouter, Depends, Request, status
+import httpx
+from fastapi import APIRouter, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -122,6 +123,44 @@ def sync_repositories(
         )
     return RedirectResponse(
         url=f"/repositories?success=Synced {synced} repositories from GitHub.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/repositories/import-public")
+def import_public_repository(
+    repo_slug: str = Form(...),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Import any public GitHub repository by owner/repo or URL without OAuth."""
+    cleaned = repo_slug.strip().rstrip("/").replace("https://github.com/", "").replace(".git", "")
+    if "/" not in cleaned or len(cleaned.split("/")) != 2:
+        return RedirectResponse(
+            url="/repositories?error=Enter a valid GitHub repository like owner/repo.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.get(
+                f"https://api.github.com/repos/{cleaned}",
+                headers={"Accept": "application/vnd.github+json"},
+            )
+        if resp.status_code != 200:
+            return RedirectResponse(
+                url=f"/repositories?error=Could not fetch '{cleaned}' from GitHub (HTTP {resp.status_code}).",
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
+        RepositoryRepository(db).upsert_from_github(current_user.id, resp.json())
+    except httpx.HTTPError as exc:
+        return RedirectResponse(
+            url=f"/repositories?error=Network error contacting GitHub: {exc}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    return RedirectResponse(
+        url=f"/repositories?success=Imported {cleaned} from GitHub.",
         status_code=status.HTTP_303_SEE_OTHER,
     )
 

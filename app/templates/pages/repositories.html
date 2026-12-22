@@ -52,6 +52,26 @@
 </div>
 {% endif %}
 
+<!-- Import Public Repo (works without OAuth) -->
+<form method="post" action="/repositories/import-public" class="mb-4">
+  <div class="glass-panel rounded-2xl p-2 flex items-center gap-2">
+    <i data-lucide="plus-circle" class="w-4 h-4 text-sky-400 ml-3"></i>
+    <input
+      type="text"
+      name="repo_slug"
+      required
+      placeholder="Import any public GitHub repo (e.g. KAVATIJOHNSHREYAN/AETHERMIND_FORGE)..."
+      class="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none py-2 px-1"
+    />
+    <button
+      type="submit"
+      class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-xs font-semibold text-slate-950 transition"
+    >
+      Import Repo
+    </button>
+  </div>
+</form>
+
 <!-- Search Bar -->
 <form method="get" action="/repositories" class="mb-6">
   <div class="glass-panel rounded-2xl p-2 flex items-center gap-2">
