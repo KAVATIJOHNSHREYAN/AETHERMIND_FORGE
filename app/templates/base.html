@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ page_title }} | {{ app_name }}</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#050814', 900: '#0b1124', 800: '#111a36' },
+            neon: { blue: '#38bdf8', indigo: '#6366f1' }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- HTMX & Alpine.js -->
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  <script src="https://unpkg.com/alpinejs@3.14.8/dist/cdn.min.js" defer></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/custom.css') }}" />
+</head>
+<body
+  x-data="{ sidebarOpen: true, mobileMenuOpen: false }"
+  class="min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200"
+>
+  <!-- Floating Top Navigation Bar -->
+  {% include "components/navbar.html" %}
+
+  <div class="flex flex-1 pt-20">
+    <!-- Collapsible Sidebar -->
+    {% include "components/sidebar.html" %}
+
+    <!-- Main Content Area -->
+    <main class="flex-1 min-w-0 px-4 sm:px-6 lg:px-10 py-8 transition-all duration-300">
+      <div class="max-w-7xl mx-auto">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+  </div>
+
+  <!-- Footer -->
+  {% include "components/footer.html" %}
+
+  <script src="{{ url_for('static', path='/js/app.js') }}" defer></script>
+</body>
+</html>

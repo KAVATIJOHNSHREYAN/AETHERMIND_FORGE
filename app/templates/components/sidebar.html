@@ -1,0 +1,61 @@
+<!-- Desktop Collapsible Sidebar -->
+<aside
+  x-show="sidebarOpen"
+  x-transition:enter="transition ease-out duration-200"
+  x-transition:enter-start="-translate-x-4 opacity-0"
+  x-transition:enter-end="translate-x-0 opacity-100"
+  class="hidden md:flex flex-col w-60 shrink-0 pl-4 py-8"
+>
+  <div class="glass-panel rounded-2xl p-4 flex flex-col gap-1.5 sticky top-24">
+    <p class="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+      Intelligence
+    </p>
+    <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition {{ 'bg-sky-500/15 text-sky-300 border border-sky-500/20' if active_page == 'home' else 'text-slate-300 hover:text-white hover:bg-white/5' }}">
+      <i data-lucide="home" class="w-4 h-4"></i>
+      <span>Overview</span>
+    </a>
+    <a href="/dashboard" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition {{ 'bg-sky-500/15 text-sky-300 border border-sky-500/20' if active_page == 'dashboard' else 'text-slate-300 hover:text-white hover:bg-white/5' }}">
+      <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+      <span>Command Center</span>
+    </a>
+    <a href="/repositories" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition {{ 'bg-sky-500/15 text-sky-300 border border-sky-500/20' if active_page == 'repositories' else 'text-slate-300 hover:text-white hover:bg-white/5' }}">
+      <i data-lucide="folder-git-2" class="w-4 h-4"></i>
+      <span>Repositories</span>
+    </a>
+    <a href="/analytics" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition {{ 'bg-sky-500/15 text-sky-300 border border-sky-500/20' if active_page == 'analytics' else 'text-slate-300 hover:text-white hover:bg-white/5' }}">
+      <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+      <span>DORA Analytics</span>
+    </a>
+
+    <div class="my-2 border-t border-slate-800/80"></div>
+
+    <a href="/settings" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition {{ 'bg-sky-500/15 text-sky-300 border border-sky-500/20' if active_page == 'settings' else 'text-slate-300 hover:text-white hover:bg-white/5' }}">
+      <i data-lucide="settings" class="w-4 h-4"></i>
+      <span>Settings</span>
+    </a>
+  </div>
+</aside>
+
+<!-- Mobile Drawer -->
+<div
+  x-show="mobileMenuOpen"
+  x-transition.opacity
+  @click.away="mobileMenuOpen = false"
+  class="md:hidden fixed inset-x-4 top-20 z-40 glass-panel rounded-2xl p-4 flex flex-col gap-1.5"
+>
+  <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5">
+    <i data-lucide="home" class="w-4 h-4"></i><span>Overview</span>
+  </a>
+  <a href="/dashboard" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5">
+    <i data-lucide="layout-dashboard" class="w-4 h-4"></i><span>Command Center</span>
+  </a>
+  <a href="/repositories" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5">
+    <i data-lucide="folder-git-2" class="w-4 h-4"></i><span>Repositories</span>
+  </a>
+  <a href="/analytics" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5">
+    <i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>DORA Analytics</span>
+  </a>
+  <a href="/settings" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5">
+    <i data-lucide="settings" class="w-4 h-4"></i><span>Settings</span>
+  </a>
+</div>

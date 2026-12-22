@@ -1,0 +1,58 @@
+<header class="fixed top-3 inset-x-4 z-50">
+  <nav class="glass-panel rounded-2xl max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <!-- Sidebar toggle -->
+      <button
+        type="button"
+        @click="sidebarOpen = !sidebarOpen"
+        class="hidden md:inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-300 hover:text-sky-400 hover:bg-sky-500/10 transition"
+        aria-label="Toggle sidebar"
+      >
+        <i data-lucide="panel-left" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Mobile menu toggle -->
+      <button
+        type="button"
+        @click="mobileMenuOpen = !mobileMenuOpen"
+        class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-300 hover:text-sky-400 hover:bg-sky-500/10 transition"
+        aria-label="Toggle mobile menu"
+      >
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+
+      <!-- Brand -->
+      <a href="/" class="flex items-center gap-2.5 group">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center neon-glow">
+          <i data-lucide="cpu" class="w-4 h-4 text-slate-950"></i>
+        </div>
+        <span class="font-bold tracking-tight text-white group-hover:text-sky-300 transition">
+          {{ app_name }}
+        </span>
+      </a>
+    </div>
+
+    <!-- Top Navigation Links -->
+    <div class="hidden md:flex items-center gap-1 text-sm font-medium">
+      <a href="/" class="px-3.5 py-1.5 rounded-xl transition {{ 'bg-sky-500/15 text-sky-300' if active_page == 'home' else 'text-slate-300 hover:text-white hover:bg-white/5' }}">Home</a>
+      <a href="/dashboard" class="px-3.5 py-1.5 rounded-xl transition {{ 'bg-sky-500/15 text-sky-300' if active_page == 'dashboard' else 'text-slate-300 hover:text-white hover:bg-white/5' }}">Dashboard</a>
+      <a href="/repositories" class="px-3.5 py-1.5 rounded-xl transition {{ 'bg-sky-500/15 text-sky-300' if active_page == 'repositories' else 'text-slate-300 hover:text-white hover:bg-white/5' }}">Repositories</a>
+      <a href="/analytics" class="px-3.5 py-1.5 rounded-xl transition {{ 'bg-sky-500/15 text-sky-300' if active_page == 'analytics' else 'text-slate-300 hover:text-white hover:bg-white/5' }}">Analytics</a>
+    </div>
+
+    <!-- Right Status & CTA -->
+    <div class="flex items-center gap-3">
+      <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        {{ environment | capitalize }}
+      </span>
+      <a
+        href="/dashboard"
+        class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 transition neon-glow"
+      >
+        <span>Launch Console</span>
+        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+      </a>
+    </div>
+  </nav>
+</header>

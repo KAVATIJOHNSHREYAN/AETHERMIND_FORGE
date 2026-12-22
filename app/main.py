@@ -1,0 +1,40 @@
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from app.core.config import get_settings
+from app.db.session import Base, engine
+from app.routes import api, pages
+from app.utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Initialize database tables on startup and log lifecycle events."""
+    settings = get_settings()
+    logger.info("Starting %s v%s (%s)", settings.APP_NAME, settings.APP_VERSION, settings.ENVIRONMENT)
+    Base.metadata.create_all(bind=engine)
+    yield
+    logger.info("Shutting down %s", settings.APP_NAME)
+
+
+def create_app() -> FastAPI:
+    """Create and configure the FastAPI application instance."""
+    settings = get_settings()
+    application = FastAPI(
+        title=settings.APP_NAME,
+        version=settings.APP_VERSION,
+        debug=settings.DEBUG,
+        lifespan=lifespan,
+    )
+
+    application.mount("/static", StaticFiles(directory="app/static"), name="static")
+    application.include_router(pages.router)
+    application.include_router(api.router)
+
+    return application
+
+
+app = create_app()

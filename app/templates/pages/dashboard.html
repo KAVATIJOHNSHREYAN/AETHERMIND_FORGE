@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Command Dashboard</h1>
+    <p class="text-sm text-slate-400 mt-1">Real-time engineering intelligence across connected repositories.</p>
+  </div>
+  <button
+    type="button"
+    hx-get="/api/v1/partials/hero-stats"
+    hx-target="#dashboard-stats"
+    hx-swap="innerHTML"
+    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-sm font-medium text-slate-200 transition"
+  >
+    <i data-lucide="refresh-cw" class="w-4 h-4 text-sky-400"></i>
+    <span>Sync Metrics</span>
+  </button>
+</div>
+
+<div id="dashboard-stats" class="mb-8">
+  {% include "partials/hero_stats.html" %}
+</div>
+
+<div class="glass-panel rounded-2xl p-6">
+  <h2 class="text-lg font-semibold text-white mb-2">System Readiness</h2>
+  <p class="text-sm text-slate-400">
+    FastAPI, Jinja2, HTMX, Alpine.js, Tailwind CSS, and SQLAlchemy + Alembic are active and ready for Phase 2 GitHub ingestion.
+  </p>
+</div>
+{% endblock %}

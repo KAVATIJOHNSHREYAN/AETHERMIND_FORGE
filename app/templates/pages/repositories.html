@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-8">
+  <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Repositories</h1>
+  <p class="text-sm text-slate-400 mt-1">Manage and inspect tracked GitHub repositories.</p>
+</div>
+
+<div class="glass-panel rounded-2xl p-8 text-center">
+  <div class="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 mx-auto mb-4">
+    <i data-lucide="folder-git-2" class="w-6 h-6"></i>
+  </div>
+  <h2 class="text-lg font-semibold text-white">Repository Registry Ready</h2>
+  <p class="text-sm text-slate-400 mt-2 max-w-md mx-auto">
+    The <code class="text-sky-300">repositories</code> SQLAlchemy model and Alembic migration pipeline are configured. Connect a GitHub token in Phase 2 to begin indexing.
+  </p>
+</div>
+{% endblock %}
