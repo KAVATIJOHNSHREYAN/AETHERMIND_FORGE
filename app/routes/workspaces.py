@@ -16,6 +16,7 @@ from app.repositories.file_index_repository import FileIndexRepository
 from app.repositories.workspace_repository import WorkspaceRepository
 from app.services.architecture_service import ArchitectureService
 from app.services.scanner_service import ScannerService
+from app.services.security_intel_service import SecurityIntelService
 from app.services.static_analysis_service import StaticAnalysisService
 from app.services.workspace_service import WorkspaceError, WorkspaceService
 
@@ -395,6 +396,71 @@ def workspace_architecture(
             "components": json.loads(report.components_json) if report else [],
             "dependencies": json.loads(report.dependencies_json) if report else [],
             "circular_deps": json.loads(report.circular_deps_json) if report else [],
+            "success": success,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/security/scan")
+def run_security_scan(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Run security & dependency intelligence scan on a workspace."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    report = SecurityIntelService(db).scan_workspace(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/security?success=Security scan complete (Score: {report.security_score}/100).",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/security", response_class=HTMLResponse)
+def workspace_security(
+    request: Request,
+    workspace_id: int,
+    severity: str = "",
+    q: str = "",
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the security & dependency intelligence dashboard."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    sec_svc = SecurityIntelService(db)
+    history = sec_svc.list_history(ws.id)
+    latest = history[0] if history else None
+    findings = sec_svc.list_findings(latest.id, severity=severity, search=q) if latest else []
+    dependencies = json.loads(latest.dependencies_json) if latest else []
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/security.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Security — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "report": latest,
+            "history": history,
+            "findings": findings,
+            "dependencies": dependencies,
+            "severity": severity,
+            "search": q,
             "success": success,
         },
     )

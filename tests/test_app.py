@@ -412,3 +412,65 @@ def test_architecture_discovery_and_circular_deps(tmp_path):
         assert "services" in report.circular_deps_json
     finally:
         db.close()
+
+
+def test_security_intel_scan_and_history(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.scanner_service import ScannerService
+    from app.services.security_intel_service import SecurityIntelService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "sec_ws"
+    ws_dir.mkdir()
+    (ws_dir / "requirements.txt").write_text("fastapi>=0.115.0\npyyaml>=6.0\n")
+    (ws_dir / "config.py").write_text('API_KEY = "super_secret_prod_key_12345"\n')
+    (ws_dir / "runner.py").write_text("def run(x):\n    return eval(x)\n")
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"sec_{unique}@example.com",
+            username=f"sec_{unique}",
+            full_name="Sec Engineer",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 444001,
+                "name": f"sec-repo-{unique}",
+                "full_name": f"sec_{unique}/sec-repo-{unique}",
+                "owner": {"login": f"sec_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+        sec_svc = SecurityIntelService(db)
+        r1 = sec_svc.scan_workspace(ws)
+        r2 = sec_svc.scan_workspace(ws)
+
+        assert r1.id != r2.id  # History preserved
+        assert len(sec_svc.list_history(ws.id)) == 2
+        assert r2.high_count >= 2  # Hardcoded secret + eval
+        assert r2.medium_count >= 1  # pyyaml advisory
+        assert r2.security_score < 100.0
+        findings = sec_svc.list_findings(r2.id)
+        assert len(findings) >= 3
+    finally:
+        db.close()
