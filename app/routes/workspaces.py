@@ -1,6 +1,6 @@
 import json
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,6 +16,7 @@ from app.repositories.file_index_repository import FileIndexRepository
 from app.repositories.workspace_repository import WorkspaceRepository
 from app.services.ai_engineering_service import AIEngineeringService
 from app.services.architecture_service import ArchitectureService
+from app.services.documentation_service import DocumentationService
 from app.services.scanner_service import ScannerService
 from app.services.security_intel_service import SecurityIntelService
 from app.services.static_analysis_service import StaticAnalysisService
@@ -530,4 +531,121 @@ def ask_assistant(
     return RedirectResponse(
         url=f"/workspaces/{workspace_id}/assistant",
         status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/docs", response_class=HTMLResponse)
+def workspace_docs(
+    request: Request,
+    workspace_id: int,
+    version_id: int | None = None,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the AI Documentation & README Generator editor."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    doc_svc = DocumentationService(db)
+    versions = doc_svc.list_versions(ws.id)
+    active_doc = (
+        doc_svc.get_version(version_id, ws.id)
+        if version_id
+        else (versions[0] if versions else None)
+    )
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/docs.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Docs — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "versions": versions,
+            "active_doc": active_doc,
+            "success": success,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/docs/generate")
+def generate_workspace_docs(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Generate a new versioned README/documentation from repository intelligence."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    doc = DocumentationService(db).generate(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/docs?version_id={doc.id}&success=Generated documentation v{doc.version_number}.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/workspaces/{workspace_id}/docs/{doc_id}/save")
+def save_workspace_docs(
+    workspace_id: int,
+    doc_id: int,
+    content_markdown: str = Form(...),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Save edits to a documentation version."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    doc_svc = DocumentationService(db)
+    doc = doc_svc.get_version(doc_id, ws.id)
+    if doc:
+        doc_svc.save_edit(doc, content_markdown)
+
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/docs?version_id={doc_id}&success=Documentation saved.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/docs/{doc_id}/export")
+def export_workspace_docs(
+    workspace_id: int,
+    doc_id: int,
+    fmt: str = "md",
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Export documentation as Markdown or HTML."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    doc_svc = DocumentationService(db)
+    doc = doc_svc.get_version(doc_id, ws.id)
+    if not doc:
+        return RedirectResponse(url=f"/workspaces/{workspace_id}/docs", status_code=status.HTTP_303_SEE_OTHER)
+
+    if fmt == "html":
+        return Response(
+            content=doc_svc.export_html(doc),
+            media_type="text/html",
+            headers={"Content-Disposition": f'attachment; filename="README-v{doc.version_number}.html"'},
+        )
+    return Response(
+        content=doc.content_markdown,
+        media_type="text/markdown",
+        headers={"Content-Disposition": f'attachment; filename="README-v{doc.version_number}.md"'},
     )

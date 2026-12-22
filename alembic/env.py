@@ -18,7 +18,7 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 from app.core.config import get_settings
 from app.db.session import Base
-from app.models import ai_chat, analysis, architecture, indexed_file, repository, security_scan, user, workspace  # noqa: F401
+from app.models import ai_chat, analysis, architecture, documentation, indexed_file, repository, security_scan, user, workspace  # noqa: F401
 
 settings = get_settings()
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)

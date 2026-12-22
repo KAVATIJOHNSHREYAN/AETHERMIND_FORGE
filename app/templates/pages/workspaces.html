@@ -138,6 +138,13 @@
           <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
           <span>AI</span>
         </a>
+        <a
+          href="/workspaces/{{ ws.id }}/docs"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold transition"
+        >
+          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+          <span>Docs</span>
+        </a>
         <form method="post" action="/workspaces/{{ ws.id }}/delete">
           <button
             type="submit"

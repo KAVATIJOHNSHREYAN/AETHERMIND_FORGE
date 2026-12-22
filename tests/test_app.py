@@ -541,3 +541,67 @@ def test_ai_engineering_assistant_grounded_answers(tmp_path):
         assert len(msgs) == 2
     finally:
         db.close()
+
+
+def test_documentation_generation_versioning_and_export(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.documentation_service import DocumentationService
+    from app.services.scanner_service import ScannerService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "doc_ws"
+    (ws_dir / "app").mkdir(parents=True)
+    (ws_dir / "app" / "main.py").write_text("def hello():\n    return 'hi'\n")
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"doc_{unique}@example.com",
+            username=f"doc_{unique}",
+            full_name="Doc User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 222001,
+                "name": f"doc-repo-{unique}",
+                "full_name": f"doc_{unique}/doc-repo-{unique}",
+                "owner": {"login": f"doc_{unique}"},
+                "description": "Test documentation repo",
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+        doc_svc = DocumentationService(db)
+        v1 = doc_svc.generate(ws)
+        v2 = doc_svc.generate(ws)
+
+        assert v1.version_number == 1
+        assert v2.version_number == 2
+        assert len(doc_svc.list_versions(ws.id)) == 2
+        assert f"doc_{unique}/doc-repo-{unique}" in v2.content_markdown
+
+        doc_svc.save_edit(v2, "# Custom Title\nUpdated content")
+        assert v2.content_markdown.startswith("# Custom Title")
+        exported_html = doc_svc.export_html(v2)
+        assert "<!DOCTYPE html>" in exported_html
+        assert "Custom Title" in exported_html
+    finally:
+        db.close()

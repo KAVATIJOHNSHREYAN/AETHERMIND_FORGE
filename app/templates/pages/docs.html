@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <div class="flex items-center gap-2 text-xs text-slate-400 mb-1">
+      <a href="/workspaces" class="hover:text-sky-400 transition">Workspaces</a>
+      <span>/</span>
+      <span class="text-slate-200">{{ repo.full_name if repo else workspace.id }}</span>
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">AI Documentation & README</h1>
+  </div>
+
+  <form method="post" action="/workspaces/{{ workspace.id }}/docs/generate">
+    <button
+      type="submit"
+      class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition neon-glow"
+    >
+      <i data-lucide="file-text" class="w-4 h-4"></i>
+      <span>{{ 'Regenerate Docs' if active_doc else 'Generate README' }}</span>
+    </button>
+  </form>
+</div>
+
+{% if success %}
+<div class="mb-6 px-4 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-2">
+  <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+  <span>{{ success }}</span>
+</div>
+{% endif %}
+
+{% if active_doc %}
+<div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+  <!-- Version History Sidebar -->
+  <div class="glass-panel rounded-2xl p-4 space-y-2 h-fit">
+    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 px-2 pb-1">Versions</h2>
+    {% for v in versions %}
+    <a
+      href="/workspaces/{{ workspace.id }}/docs?version_id={{ v.id }}"
+      class="block px-3 py-2 rounded-xl text-xs transition {{ 'bg-sky-500/15 text-sky-300 border border-sky-500/20' if v.id == active_doc.id else 'text-slate-300 hover:bg-white/5' }}"
+    >
+      <div class="font-semibold">v{{ v.version_number }} — {{ v.title }}</div>
+      <div class="text-[11px] text-slate-400">{{ v.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+    </a>
+    {% endfor %}
+  </div>
+
+  <!-- Editor & Export -->
+  <div class="lg:col-span-3 glass-panel rounded-2xl p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <span class="text-sm font-semibold text-white">Editing v{{ active_doc.version_number }} ({{ active_doc.title }})</span>
+      <div class="flex items-center gap-2 text-xs">
+        <a
+          href="/workspaces/{{ workspace.id }}/docs/{{ active_doc.id }}/export?fmt=md"
+          class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 font-medium transition"
+        >
+          Export .md
+        </a>
+        <a
+          href="/workspaces/{{ workspace.id }}/docs/{{ active_doc.id }}/export?fmt=html"
+          class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 font-medium transition"
+        >
+          Export .html
+        </a>
+      </div>
+    </div>
+
+    <form method="post" action="/workspaces/{{ workspace.id }}/docs/{{ active_doc.id }}/save" class="space-y-4">
+      <textarea
+        name="content_markdown"
+        rows="20"
+        class="w-full rounded-xl bg-navy-950/90 border border-slate-800 p-4 text-xs font-mono text-slate-200 focus:outline-none focus:border-sky-400 leading-relaxed"
+      >{{ active_doc.content_markdown }}</textarea>
+      <button
+        type="submit"
+        class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition neon-glow"
+      >
+        Save Changes
+      </button>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="glass-panel rounded-2xl p-10 text-center">
+  <h2 class="text-lg font-semibold text-white">No Documentation Generated Yet</h2>
+  <p class="text-sm text-slate-400 mt-2">Click "Generate README" above to create grounded, versioned documentation.</p>
+</div>
+{% endif %}
+{% endblock %}
