@@ -1046,3 +1046,73 @@ def test_phases_22_to_24_plugins_ai_and_compliance():
         assert len(comp.list_audit_events()) >= 1
     finally:
         db.close()
+
+
+def test_phases_25_to_27_automation_integrations_and_copilot(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.automation_service import AutomationService
+    from app.services.copilot_service import CopilotService
+    from app.services.integration_hub_service import IntegrationHubService
+    from app.services.scanner_service import ScannerService
+    from app.core.security import decrypt_token, hash_password
+
+    ws_dir = tmp_path / "p25_27_ws"
+    ws_dir.mkdir()
+    (ws_dir / "main.py").write_text("def app():\n    return True\n")
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"p25_{unique}@example.com",
+            username=f"p25_{unique}",
+            full_name="P25 User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 987001,
+                "name": f"p25-repo-{unique}",
+                "full_name": f"p25_{unique}/p25-repo-{unique}",
+                "owner": {"login": f"p25_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+
+        # Phase 25: Automation
+        auto = AutomationService(db)
+        wf = auto.create_workflow(user.id, f"Nightly-{unique}", trigger_type="scheduled")
+        run = auto.run_workflow(wf)
+        assert run.status == "completed"
+        assert "[OK]" in run.logs
+
+        # Phase 26: Integration Hub
+        hub = IntegrationHubService(db)
+        integ = hub.add_integration(user.id, "Slack", "Eng Alerts", "xoxb-secret-12345")
+        assert integ.encrypted_credential != "xoxb-secret-12345"
+        assert decrypt_token(integ.encrypted_credential) == "xoxb-secret-12345"
+
+        # Phase 27: AI Engineering Copilot
+        cop = CopilotService(db)
+        sess = cop.ask_copilot(user.id, ws, "Summarize this repository")
+        assert "1 indexed files" in sess.answer_markdown
+        assert len(cop.list_sessions(user.id, ws.id)) == 1
+    finally:
+        db.close()

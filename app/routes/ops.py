@@ -8,8 +8,10 @@ from app.core.dependencies import require_authenticated_user
 from app.db.session import get_db
 from app.models.user import User
 from app.services.ai_provider_service import AIProviderService
+from app.services.automation_service import AutomationService
 from app.services.collaboration_service import CollaborationService
 from app.services.compliance_service import ComplianceService
+from app.services.integration_hub_service import IntegrationHubService
 from app.services.job_queue_service import JobQueueService
 from app.services.ops_service import OpsService
 from app.services.plugin_service import PluginService
@@ -239,3 +241,91 @@ def create_enterprise_api_key(
 ):
     _, raw = ComplianceService(db).create_api_key(current_user.id, name)
     return RedirectResponse(url=f"/security-center?new_key={raw}", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/automation", response_class=HTMLResponse)
+def automation_page(
+    request: Request,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    workflows = AutomationService(db).list_workflows(current_user.id)
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/automation.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "automation",
+            "page_title": "Automation Engine",
+            "current_user": current_user,
+            "workflows": workflows,
+            "success": success,
+        },
+    )
+
+
+@router.post("/automation/create")
+def create_automation_workflow(
+    name: str = Form(...),
+    trigger_type: str = Form("manual"),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    wf = AutomationService(db).create_workflow(current_user.id, name, trigger_type=trigger_type)
+    return RedirectResponse(url=f"/automation?success=Created workflow {wf.name}.", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/automation/{workflow_id}/run")
+def run_automation_workflow(
+    workflow_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    from app.models.phase25_27 import AutomationWorkflow
+    wf = db.get(AutomationWorkflow, workflow_id)
+    if wf and wf.user_id == current_user.id:
+        AutomationService(db).run_workflow(wf)
+    return RedirectResponse(url="/automation?success=Workflow executed.", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/integrations", response_class=HTMLResponse)
+def integrations_page(
+    request: Request,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    settings = get_settings()
+    integrations = IntegrationHubService(db).list_integrations(current_user.id)
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/integrations.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "integrations",
+            "page_title": "Integration Hub",
+            "current_user": current_user,
+            "integrations": integrations,
+            "success": success,
+        },
+    )
+
+
+@router.post("/integrations/add")
+def add_external_integration(
+    provider: str = Form(...),
+    name: str = Form(...),
+    credential: str = Form(...),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    rec = IntegrationHubService(db).add_integration(current_user.id, provider, name, credential)
+    return RedirectResponse(url=f"/integrations?success=Connected {rec.provider} ({rec.name}).", status_code=status.HTTP_303_SEE_OTHER)

@@ -18,6 +18,7 @@ from app.services.ai_architect_service import AIArchitectService
 from app.services.ai_engineering_service import AIEngineeringService
 from app.services.api_discovery_service import APIDiscoveryService
 from app.services.architecture_service import ArchitectureService
+from app.services.copilot_service import CopilotService
 from app.services.db_intel_service import DatabaseIntelService
 from app.services.documentation_service import DocumentationService
 from app.services.enterprise_report_service import EnterpriseReportService
@@ -1247,3 +1248,49 @@ def export_enterprise_report(
     if fmt == "json":
         return Response(content=rep.payload_json, media_type="application/json", headers={"Content-Disposition": f'attachment; filename="report-v{rep.version_number}.json"'})
     return Response(content=rep.content_markdown, media_type="text/markdown", headers={"Content-Disposition": f'attachment; filename="report-v{rep.version_number}.md"'})
+
+
+@router.get("/workspaces/{workspace_id}/copilot", response_class=HTMLResponse)
+def workspace_copilot(
+    request: Request,
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    sessions = CopilotService(db).list_sessions(current_user.id, ws.id)
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/copilot.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Copilot — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "sessions": sessions,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/copilot/ask")
+def ask_workspace_copilot(
+    workspace_id: int,
+    question: str = Form(...),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+    if question.strip():
+        CopilotService(db).ask_copilot(current_user.id, ws, question)
+    return RedirectResponse(url=f"/workspaces/{workspace_id}/copilot", status_code=status.HTTP_303_SEE_OTHER)
