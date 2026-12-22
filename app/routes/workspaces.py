@@ -17,6 +17,7 @@ from app.repositories.workspace_repository import WorkspaceRepository
 from app.services.ai_engineering_service import AIEngineeringService
 from app.services.architecture_service import ArchitectureService
 from app.services.documentation_service import DocumentationService
+from app.services.health_score_service import HealthScoreService
 from app.services.scanner_service import ScannerService
 from app.services.security_intel_service import SecurityIntelService
 from app.services.static_analysis_service import StaticAnalysisService
@@ -648,4 +649,104 @@ def export_workspace_docs(
         content=doc.content_markdown,
         media_type="text/markdown",
         headers={"Content-Disposition": f'attachment; filename="README-v{doc.version_number}.md"'},
+    )
+
+
+@router.get("/workspaces/{workspace_id}/health", response_class=HTMLResponse)
+def workspace_health(
+    request: Request,
+    workspace_id: int,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the unified Engineering Health & Score dashboard."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    health_svc = HealthScoreService(db)
+    history = health_svc.list_history(ws.id)
+    latest = history[0] if history else None
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/health.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Health — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "snapshot": latest,
+            "history": history,
+            "explanations": json.loads(latest.explanations_json) if latest else {},
+            "recommendations": json.loads(latest.recommendations_json) if latest else [],
+            "success": success,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/health/compute")
+def compute_workspace_health(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Compute a new deterministic engineering health snapshot."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    snap = HealthScoreService(db).compute_snapshot(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/health?success=Computed Engineering Score: {snap.overall_score}/100.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/health/export")
+def export_workspace_health(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Export latest engineering health report as JSON."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    history = HealthScoreService(db).list_history(ws.id)
+    if not history:
+        return RedirectResponse(url=f"/workspaces/{workspace_id}/health", status_code=status.HTTP_303_SEE_OTHER)
+
+    snap = history[0]
+    payload = {
+        "workspace_id": ws.id,
+        "overall_score": snap.overall_score,
+        "scores": {
+            "architecture": snap.architecture_score,
+            "maintainability": snap.maintainability_score,
+            "complexity": snap.complexity_score,
+            "documentation": snap.documentation_score,
+            "dependency": snap.dependency_score,
+            "security": snap.security_score,
+            "organization": snap.organization_score,
+            "testing": snap.testing_score,
+            "configuration": snap.config_score,
+        },
+        "explanations": json.loads(snap.explanations_json),
+        "recommendations": json.loads(snap.recommendations_json),
+        "created_at": snap.created_at.isoformat(),
+    }
+    return Response(
+        content=json.dumps(payload, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="health-report-ws-{ws.id}.json"'},
     )

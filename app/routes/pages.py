@@ -10,6 +10,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.repositories.repository_repository import RepositoryRepository
 from app.services.github_service import GitHubAPIError, GitHubService
+from app.services.health_score_service import HealthScoreService
 from app.services.platform_service import get_hero_metrics, get_platform_features
 
 router = APIRouter(tags=["pages"])
@@ -129,14 +130,16 @@ def sync_repositories(
 def analytics_page(
     request: Request,
     current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    """Render the DORA and engineering analytics view (protected)."""
+    """Render side-by-side repository engineering health comparison (protected)."""
     ctx = _base_context(
         request,
         active_page="analytics",
-        page_title="Analytics",
+        page_title="Analytics & Comparison",
         current_user=current_user,
     )
+    ctx["comparisons"] = HealthScoreService(db).compare_user_workspaces(current_user.id)
     return templates.TemplateResponse(request=request, name="pages/analytics.html", context=ctx)
 
 

@@ -605,3 +605,70 @@ def test_documentation_generation_versioning_and_export(tmp_path):
         assert "Custom Title" in exported_html
     finally:
         db.close()
+
+
+def test_engineering_health_score_determinism_and_comparison(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.architecture_service import ArchitectureService
+    from app.services.health_score_service import HealthScoreService
+    from app.services.scanner_service import ScannerService
+    from app.services.static_analysis_service import StaticAnalysisService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "health_ws"
+    (ws_dir / "app").mkdir(parents=True)
+    (ws_dir / "tests").mkdir(parents=True)
+    (ws_dir / "README.md").write_text("# Health Repo\n")
+    (ws_dir / "app" / "main.py").write_text('"""Main."""\ndef ok():\n    return 1\n')
+    (ws_dir / "tests" / "test_main.py").write_text("def test_ok():\n    assert True\n")
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"hl_{unique}@example.com",
+            username=f"hl_{unique}",
+            full_name="Health User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 111001,
+                "name": f"hl-repo-{unique}",
+                "full_name": f"hl_{unique}/hl-repo-{unique}",
+                "owner": {"login": f"hl_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+        StaticAnalysisService(db).analyze_workspace(ws)
+        ArchitectureService(db).discover(ws)
+
+        health_svc = HealthScoreService(db)
+        s1 = health_svc.compute_snapshot(ws)
+        s2 = health_svc.compute_snapshot(ws)
+
+        assert s1.overall_score == s2.overall_score  # Deterministic
+        assert len(health_svc.list_history(ws.id)) == 2
+
+        comps = health_svc.compare_user_workspaces(user.id)
+        assert len(comps) == 1
+        assert comps[0]["snapshot"].overall_score == s2.overall_score
+    finally:
+        db.close()
