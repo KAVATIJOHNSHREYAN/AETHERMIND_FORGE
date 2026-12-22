@@ -159,6 +159,13 @@
           <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
           <span>Refactor</span>
         </a>
+        <a
+          href="/workspaces/{{ ws.id }}/apis"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition"
+        >
+          <i data-lucide="radar" class="w-3.5 h-3.5"></i>
+          <span>APIs</span>
+        </a>
         <form method="post" action="/workspaces/{{ ws.id }}/delete">
           <button
             type="submit"

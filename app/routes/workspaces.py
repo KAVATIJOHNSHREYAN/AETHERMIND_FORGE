@@ -15,6 +15,7 @@ from app.repositories.analysis_repository import AnalysisRepository
 from app.repositories.file_index_repository import FileIndexRepository
 from app.repositories.workspace_repository import WorkspaceRepository
 from app.services.ai_engineering_service import AIEngineeringService
+from app.services.api_discovery_service import APIDiscoveryService
 from app.services.architecture_service import ArchitectureService
 from app.services.documentation_service import DocumentationService
 from app.services.health_score_service import HealthScoreService
@@ -858,4 +859,89 @@ def export_refactor_plan(
         content=json.dumps(payload, indent=2),
         media_type="application/json",
         headers={"Content-Disposition": f'attachment; filename="refactor-plan-v{plan.version_number}.json"'},
+    )
+
+
+@router.get("/workspaces/{workspace_id}/apis", response_class=HTMLResponse)
+def workspace_apis(
+    request: Request,
+    workspace_id: int,
+    method: str = "",
+    q: str = "",
+    success: str | None = None,
+    test_result: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the API Discovery & Interactive Explorer."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    api_svc = APIDiscoveryService(db)
+    report = api_svc.get_latest_report(ws.id)
+    endpoints = api_svc.list_endpoints(report.id, method=method, search=q) if report else []
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/apis.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"API Explorer — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "report": report,
+            "endpoints": endpoints,
+            "method": method,
+            "search": q,
+            "success": success,
+            "test_result": test_result,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/apis/discover")
+def discover_workspace_apis(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Run static API discovery on a workspace."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    report = APIDiscoveryService(db).discover(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/apis?success=Discovered {report.total_endpoints} API endpoints.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/workspaces/{workspace_id}/apis/test")
+def test_workspace_api(
+    workspace_id: int,
+    base_url: str = Form("http://127.0.0.1:8000"),
+    method: str = Form("GET"),
+    path: str = Form("/api/v1/health"),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Safely test a discovered endpoint against an authorized/local deployment."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    res = APIDiscoveryService(db).test_endpoint_safely(base_url, method, path)
+    summary = f"HTTP {res.get('status_code')} — {res.get('error') or 'OK'}"
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/apis?test_result={summary}",
+        status_code=status.HTTP_303_SEE_OTHER,
     )

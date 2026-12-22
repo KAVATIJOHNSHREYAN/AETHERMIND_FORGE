@@ -738,3 +738,76 @@ def test_refactoring_planner_priorities_and_history(tmp_path):
         assert items[0].implementation_order == 1
     finally:
         db.close()
+
+
+def test_api_discovery_and_safe_testing(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.api_discovery_service import APIDiscoveryService
+    from app.services.scanner_service import ScannerService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "api_ws"
+    ws_dir.mkdir()
+    (ws_dir / "routes.py").write_text(
+        "@router.get('/items/{item_id}', response_model=ItemOut)\n"
+        "def get_item(item_id: int, current_user=None):\n"
+        "    '''Fetch item.'''\n"
+        "    return {}\n"
+        "@router.websocket('/ws/live')\n"
+        "async def ws_live():\n"
+        "    pass\n"
+    )
+    (ws_dir / "server.js").write_text("app.post('/api/orders', (req, res) => {});\n")
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"api_{unique}@example.com",
+            username=f"api_{unique}",
+            full_name="API User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 123001,
+                "name": f"api-repo-{unique}",
+                "full_name": f"api_{unique}/api-repo-{unique}",
+                "owner": {"login": f"api_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+        api_svc = APIDiscoveryService(db)
+        report = api_svc.discover(ws)
+
+        assert report.total_endpoints == 3
+        assert report.rest_count == 2
+        assert report.ws_count == 1
+
+        get_eps = api_svc.list_endpoints(report.id, method="GET")
+        assert len(get_eps) == 1
+        assert get_eps[0].auth_required is True
+        assert get_eps[0].response_schema == "ItemOut"
+
+        # Unsafe scheme rejected
+        blocked = api_svc.test_endpoint_safely("ftp://evil.com", "GET", "/test")
+        assert blocked["status_code"] == 400
+    finally:
+        db.close()

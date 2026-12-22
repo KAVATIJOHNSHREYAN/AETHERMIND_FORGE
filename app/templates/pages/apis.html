@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <div class="flex items-center gap-2 text-xs text-slate-400 mb-1">
+      <a href="/workspaces" class="hover:text-sky-400 transition">Workspaces</a>
+      <span>/</span>
+      <span class="text-slate-200">{{ repo.full_name if repo else workspace.id }}</span>
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">API Discovery & Explorer</h1>
+  </div>
+
+  <form method="post" action="/workspaces/{{ workspace.id }}/apis/discover">
+    <button
+      type="submit"
+      class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition neon-glow"
+    >
+      <i data-lucide="radar" class="w-4 h-4"></i>
+      <span>Discover APIs</span>
+    </button>
+  </form>
+</div>
+
+{% if success %}
+<div class="mb-6 px-4 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">
+  {{ success }}
+</div>
+{% endif %}
+
+{% if test_result %}
+<div class="mb-6 px-4 py-3 rounded-2xl bg-sky-500/10 border border-sky-500/30 text-sky-300 text-sm">
+  <strong>Test Result:</strong> {{ test_result }}
+</div>
+{% endif %}
+
+{% if report %}
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+  <div class="glass-panel rounded-2xl p-4">
+    <span class="text-xs text-slate-400">Total Endpoints</span>
+    <div class="text-2xl font-bold text-white mt-1">{{ report.total_endpoints }}</div>
+  </div>
+  <div class="glass-panel rounded-2xl p-4">
+    <span class="text-xs text-slate-400">REST</span>
+    <div class="text-2xl font-bold text-sky-400 mt-1">{{ report.rest_count }}</div>
+  </div>
+  <div class="glass-panel rounded-2xl p-4">
+    <span class="text-xs text-slate-400">WebSocket</span>
+    <div class="text-2xl font-bold text-indigo-400 mt-1">{{ report.ws_count }}</div>
+  </div>
+  <div class="glass-panel rounded-2xl p-4">
+    <span class="text-xs text-slate-400">GraphQL</span>
+    <div class="text-2xl font-bold text-emerald-400 mt-1">{{ report.graphql_count }}</div>
+  </div>
+</div>
+
+<!-- Search & Method Filter -->
+<form method="get" action="/workspaces/{{ workspace.id }}/apis" class="mb-6 glass-panel rounded-2xl p-2 flex flex-wrap items-center gap-2">
+  <i data-lucide="search" class="w-4 h-4 text-slate-400 ml-3"></i>
+  <input
+    type="text"
+    name="q"
+    value="{{ search }}"
+    placeholder="Search routes, handlers, or files..."
+    class="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none py-1.5 px-1"
+  />
+  <select name="method" class="bg-navy-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-slate-200">
+    <option value="">All Methods</option>
+    {% for m in ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'WS', 'GRAPHQL'] %}
+    <option value="{{ m }}" {{ 'selected' if method == m else '' }}>{{ m }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="px-4 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white transition">
+    Filter
+  </button>
+</form>
+
+<!-- Endpoints List -->
+<div class="space-y-3 mb-8">
+  {% for ep in endpoints %}
+  <div class="glass-panel rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div>
+      <div class="flex items-center gap-2.5">
+        <span class="px-2.5 py-0.5 rounded-md text-[11px] font-bold {{ 'bg-emerald-500/20 text-emerald-300' if ep.method == 'GET' else 'bg-sky-500/20 text-sky-300' if ep.method == 'POST' else 'bg-amber-500/20 text-amber-300' }}">
+          {{ ep.method }}
+        </span>
+        <code class="text-sm font-semibold text-white">{{ ep.path }}</code>
+        {% if ep.auth_required %}
+        <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">Auth</span>
+        {% endif %}
+      </div>
+      <p class="text-xs text-slate-400 mt-1">
+        {{ ep.file_path }} • <code>{{ ep.handler_name }}()</code>
+        {% if ep.response_schema %} • Response: <code>{{ ep.response_schema }}</code>{% endif %}
+      </p>
+    </div>
+
+    <form method="post" action="/workspaces/{{ workspace.id }}/apis/test" class="flex items-center gap-2">
+      <input type="hidden" name="method" value="{{ ep.method if ep.method in ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'] else 'GET' }}" />
+      <input type="hidden" name="path" value="{{ ep.path }}" />
+      <input
+        type="text"
+        name="base_url"
+        value="http://127.0.0.1:8000"
+        class="w-44 px-2.5 py-1 rounded-lg bg-navy-950/80 border border-slate-700 text-xs text-slate-200"
+      />
+      <button type="submit" class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition">
+        Test
+      </button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="glass-panel rounded-2xl p-10 text-center">
+  <h2 class="text-lg font-semibold text-white">No APIs Discovered Yet</h2>
+  <p class="text-sm text-slate-400 mt-2">Click "Discover APIs" above to scan REST, WebSocket, and GraphQL endpoints.</p>
+</div>
+{% endif %}
+{% endblock %}
