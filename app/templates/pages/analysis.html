@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <div class="flex items-center gap-2 text-xs text-slate-400 mb-1">
+      <a href="/workspaces" class="hover:text-sky-400 transition">Workspaces</a>
+      <span>/</span>
+      <span class="text-slate-200">{{ repo.full_name if repo else workspace.id }}</span>
+    </div>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Static Code Analysis</h1>
+  </div>
+
+  <form method="post" action="/workspaces/{{ workspace.id }}/analyze">
+    <button
+      type="submit"
+      class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition neon-glow"
+    >
+      <i data-lucide="cpu" class="w-4 h-4"></i>
+      <span>Run Analysis</span>
+    </button>
+  </form>
+</div>
+
+{% if success %}
+<div class="mb-6 px-4 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-2">
+  <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+  <span>{{ success }}</span>
+</div>
+{% endif %}
+
+{% if report %}
+<!-- Top Quality Metrics -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="glass-panel rounded-2xl p-5">
+    <span class="text-xs text-slate-400">Quality Score</span>
+    <div class="text-3xl font-extrabold text-sky-400 mt-1">{{ report.quality_score }}<span class="text-sm text-slate-400">/100</span></div>
+  </div>
+  <div class="glass-panel rounded-2xl p-5">
+    <span class="text-xs text-slate-400">Maintainability Index</span>
+    <div class="text-3xl font-extrabold text-emerald-400 mt-1">{{ report.maintainability_index }}</div>
+  </div>
+  <div class="glass-panel rounded-2xl p-5">
+    <span class="text-xs text-slate-400">Avg Cyclomatic Complexity</span>
+    <div class="text-3xl font-extrabold text-indigo-400 mt-1">{{ report.avg_complexity }}</div>
+  </div>
+  <div class="glass-panel rounded-2xl p-5">
+    <span class="text-xs text-slate-400">Doc Coverage / Issues</span>
+    <div class="text-2xl font-bold text-white mt-1">{{ report.doc_coverage_pct }}% <span class="text-sm text-amber-400">• {{ report.total_issues }} issues</span></div>
+  </div>
+</div>
+
+<!-- Issue Breakdown -->
+<div class="glass-panel rounded-2xl p-5 mb-6">
+  <h2 class="text-sm font-semibold text-white mb-3">Issue Summary</h2>
+  <div class="flex flex-wrap gap-3 text-xs">
+    {% for kind, cnt in breakdown.items() %}
+    <span class="px-3 py-1.5 rounded-xl bg-navy-950/80 border border-slate-800 text-slate-300">
+      {{ kind.replace('_', ' ') | title }}: <strong class="text-white">{{ cnt }}</strong>
+    </span>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Sortable File Table -->
+<div class="glass-panel rounded-2xl overflow-hidden">
+  <div class="px-5 py-3 border-b border-slate-800/80 flex items-center justify-between">
+    <h2 class="text-sm font-semibold text-white">Analyzed Files ({{ report.files_analyzed }})</h2>
+    <div class="flex items-center gap-2 text-xs">
+      <a href="?sort=complexity" class="px-2.5 py-1 rounded-lg {{ 'bg-sky-500/20 text-sky-300' if sort == 'complexity' else 'text-slate-400 hover:text-white' }}">Sort: Complexity</a>
+      <a href="?sort=maintainability" class="px-2.5 py-1 rounded-lg {{ 'bg-sky-500/20 text-sky-300' if sort == 'maintainability' else 'text-slate-400 hover:text-white' }}">Sort: Maintainability</a>
+    </div>
+  </div>
+
+  <div class="overflow-x-auto">
+    <table class="w-full text-left text-xs">
+      <thead class="text-slate-400 border-b border-slate-800/80 bg-navy-950/40">
+        <tr>
+          <th class="px-5 py-3 font-medium">File</th>
+          <th class="px-4 py-3 font-medium">Language</th>
+          <th class="px-4 py-3 font-medium">Funcs / Classes</th>
+          <th class="px-4 py-3 font-medium">Complexity</th>
+          <th class="px-4 py-3 font-medium">Maintainability</th>
+          <th class="px-4 py-3 font-medium">Action</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-800/50">
+        {% for fa in file_analyses %}
+        <tr class="hover:bg-white/[0.02]">
+          <td class="px-5 py-3 text-slate-200 font-medium">{{ fa.relative_path }}</td>
+          <td class="px-4 py-3 text-sky-300">{{ fa.language }}</td>
+          <td class="px-4 py-3 text-slate-300">{{ fa.function_count }} / {{ fa.class_count }}</td>
+          <td class="px-4 py-3">
+            <span class="px-2 py-0.5 rounded-md {{ 'bg-rose-500/20 text-rose-300' if fa.cyclomatic_complexity > 10 else 'bg-emerald-500/15 text-emerald-300' }}">
+              {{ fa.cyclomatic_complexity }}
+            </span>
+          </td>
+          <td class="px-4 py-3 text-slate-200">{{ fa.maintainability_index }}</td>
+          <td class="px-4 py-3">
+            <a href="/workspaces/{{ workspace.id }}/analysis/file/{{ fa.id }}" class="text-sky-400 hover:underline font-medium">
+              Inspect
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="glass-panel rounded-2xl p-10 text-center">
+  <h2 class="text-lg font-semibold text-white">No Analysis Report Yet</h2>
+  <p class="text-sm text-slate-400 mt-2">Click "Run Analysis" above to compute complexity, maintainability, and code quality metrics.</p>
+</div>
+{% endif %}
+{% endblock %}

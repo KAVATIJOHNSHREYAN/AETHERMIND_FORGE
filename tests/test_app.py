@@ -283,3 +283,73 @@ def test_scanner_exclusions_and_deduplication(tmp_path):
         assert files[0].line_count == 4
     finally:
         db.close()
+
+
+def test_static_analysis_engine_and_deduplication(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.analysis_repository import AnalysisRepository
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.scanner_service import ScannerService
+    from app.services.static_analysis_service import StaticAnalysisService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "analysis_ws"
+    ws_dir.mkdir()
+    (ws_dir / "app.py").write_text(
+        '"""Sample module."""\n'
+        "import sys\n"
+        "def BadName(x):\n"
+        "    if x > 0:\n"
+        "        return x\n"
+        "        x = 2\n"
+        "    return 0\n"
+    )
+    (ws_dir / "broken.py").write_text("def broken(:\n    pass\n")
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"ana_{unique}@example.com",
+            username=f"ana_{unique}",
+            full_name="Analyzer",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 666001,
+                "name": f"ana-repo-{unique}",
+                "full_name": f"ana_{unique}/ana-repo-{unique}",
+                "owner": {"login": f"ana_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+        svc = StaticAnalysisService(db)
+        report1 = svc.analyze_workspace(ws)
+        report2 = svc.analyze_workspace(ws)  # Re-run must not duplicate
+
+        assert report1.id == report2.id
+        assert report2.status == "completed"
+        assert report2.files_analyzed == 2
+        assert report2.total_issues >= 3  # unused import, naming, dead_code, parse_error
+
+        file_items = AnalysisRepository(db).list_file_analyses(report2.id)
+        assert len(file_items) == 2
+    finally:
+        db.close()

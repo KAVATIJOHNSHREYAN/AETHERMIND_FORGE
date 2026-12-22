@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends, Form, Request, status
+import json
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
@@ -6,12 +7,14 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.dependencies import require_authenticated_user
-from app.db.session import get_db
+from app.db.session import SessionLocal, get_db
 from app.models.repository import Repository
 from app.models.user import User
+from app.repositories.analysis_repository import AnalysisRepository
 from app.repositories.file_index_repository import FileIndexRepository
 from app.repositories.workspace_repository import WorkspaceRepository
 from app.services.scanner_service import ScannerService
+from app.services.static_analysis_service import StaticAnalysisService
 from app.services.workspace_service import WorkspaceError, WorkspaceService
 
 router = APIRouter(tags=["workspaces"])
@@ -205,5 +208,131 @@ def workspace_explorer(
             "total_lines": total_lines,
             "search": q,
             "success": success,
+        },
+    )
+
+
+def _run_analysis_bg(workspace_id: int) -> None:
+    db = SessionLocal()
+    try:
+        from app.models.workspace import Workspace
+        ws = db.get(Workspace, workspace_id)
+        if ws:
+            StaticAnalysisService(db).analyze_workspace(ws)
+    finally:
+        db.close()
+
+
+@router.post("/workspaces/{workspace_id}/analyze")
+def analyze_workspace(
+    workspace_id: int,
+    background_tasks: BackgroundTasks,
+    async_mode: bool = False,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Run static code analysis on a workspace (sync or background)."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(
+            url="/workspaces?error=Workspace not found.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    if async_mode:
+        background_tasks.add_task(_run_analysis_bg, ws.id)
+        return RedirectResponse(
+            url=f"/workspaces/{workspace_id}/analysis?success=Static analysis started in background.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    report = StaticAnalysisService(db).analyze_workspace(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/analysis?success=Analyzed {report.files_analyzed} files (Quality Score: {report.quality_score}).",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/analysis", response_class=HTMLResponse)
+def workspace_analysis(
+    request: Request,
+    workspace_id: int,
+    sort: str = "complexity",
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the static code analysis dashboard for a workspace."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(
+            url="/workspaces?error=Workspace not found.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    analysis_repo = AnalysisRepository(db)
+    report = analysis_repo.get_report_by_workspace(ws.id)
+    file_analyses = analysis_repo.list_file_analyses(report.id, sort_by=sort) if report else []
+    breakdown = json.loads(report.summary_json) if report else {}
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/analysis.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Analysis — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "report": report,
+            "file_analyses": file_analyses,
+            "breakdown": breakdown,
+            "sort": sort,
+            "success": success,
+        },
+    )
+
+
+@router.get("/workspaces/{workspace_id}/analysis/file/{file_analysis_id}", response_class=HTMLResponse)
+def file_inspection_page(
+    request: Request,
+    workspace_id: int,
+    file_analysis_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render detailed static analysis inspection for a single file."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    analysis_repo = AnalysisRepository(db)
+    report = analysis_repo.get_report_by_workspace(ws.id)
+    fa = analysis_repo.get_file_analysis(file_analysis_id, report.id) if report else None
+    if not fa:
+        return RedirectResponse(url=f"/workspaces/{workspace_id}/analysis", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/file_inspection.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Inspect — {fa.relative_path}",
+            "current_user": current_user,
+            "workspace": ws,
+            "fa": fa,
+            "issues": json.loads(fa.issues_json),
+            "metrics": json.loads(fa.metrics_json),
         },
     )
