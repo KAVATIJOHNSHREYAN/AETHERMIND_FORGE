@@ -1,3 +1,4 @@
+from urllib.parse import urlencode
 import httpx
 from sqlalchemy.orm import Session
 
@@ -5,6 +6,9 @@ from app.core.config import get_settings
 from app.core.security import decrypt_token, encrypt_token
 from app.models.user import User
 from app.repositories.repository_repository import RepositoryRepository
+from app.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class GitHubAPIError(Exception):
@@ -26,13 +30,18 @@ class GitHubService:
         settings = get_settings()
         if not settings.GITHUB_CLIENT_ID:
             raise GitHubAPIError("GitHub OAuth is not configured (missing GITHUB_CLIENT_ID).")
-        return (
-            f"{self.OAUTH_AUTHORIZE_URL}"
-            f"?client_id={settings.GITHUB_CLIENT_ID}"
-            f"&redirect_uri={settings.GITHUB_REDIRECT_URI}"
-            f"&scope=read:user%20repo"
-            f"&state={state}"
+        redirect_uri = settings.GITHUB_REDIRECT_URI.strip()
+        params = urlencode(
+            {
+                "client_id": settings.GITHUB_CLIENT_ID.strip(),
+                "redirect_uri": redirect_uri,
+                "scope": "read:user repo",
+                "state": state,
+            }
         )
+        url = f"{self.OAUTH_AUTHORIZE_URL}?{params}"
+        logger.info("GitHub OAuth authorize: client_id=%s... redirect_uri=%s", settings.GITHUB_CLIENT_ID[:6], redirect_uri)
+        return url
 
     def exchange_code_for_token(self, code: str) -> str:
         settings = get_settings()
