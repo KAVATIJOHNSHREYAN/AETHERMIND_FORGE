@@ -672,3 +672,69 @@ def test_engineering_health_score_determinism_and_comparison(tmp_path):
         assert comps[0]["snapshot"].overall_score == s2.overall_score
     finally:
         db.close()
+
+
+def test_refactoring_planner_priorities_and_history(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.refactoring_planner_service import RefactoringPlannerService
+    from app.services.scanner_service import ScannerService
+    from app.services.security_intel_service import SecurityIntelService
+    from app.services.static_analysis_service import StaticAnalysisService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "ref_ws"
+    ws_dir.mkdir()
+    (ws_dir / "danger.py").write_text("def run(x):\n    return eval(x)\n")
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"ref_{unique}@example.com",
+            username=f"ref_{unique}",
+            full_name="Ref User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 999002,
+                "name": f"ref-repo-{unique}",
+                "full_name": f"ref_{unique}/ref-repo-{unique}",
+                "owner": {"login": f"ref_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+        StaticAnalysisService(db).analyze_workspace(ws)
+        SecurityIntelService(db).scan_workspace(ws)
+
+        planner = RefactoringPlannerService(db)
+        p1 = planner.generate_plan(ws)
+        p2 = planner.generate_plan(ws)
+
+        assert p1.version_number == 1
+        assert p2.version_number == 2
+        assert len(planner.list_plans(ws.id)) == 2
+
+        items = planner.list_items(p2.id)
+        assert len(items) >= 2
+        assert items[0].priority == "P0"  # Security eval() comes first
+        assert items[0].implementation_order == 1
+    finally:
+        db.close()

@@ -18,6 +18,7 @@ from app.services.ai_engineering_service import AIEngineeringService
 from app.services.architecture_service import ArchitectureService
 from app.services.documentation_service import DocumentationService
 from app.services.health_score_service import HealthScoreService
+from app.services.refactoring_planner_service import RefactoringPlannerService
 from app.services.scanner_service import ScannerService
 from app.services.security_intel_service import SecurityIntelService
 from app.services.static_analysis_service import StaticAnalysisService
@@ -749,4 +750,112 @@ def export_workspace_health(
         content=json.dumps(payload, indent=2),
         media_type="application/json",
         headers={"Content-Disposition": f'attachment; filename="health-report-ws-{ws.id}.json"'},
+    )
+
+
+@router.get("/workspaces/{workspace_id}/refactor", response_class=HTMLResponse)
+def workspace_refactor(
+    request: Request,
+    workspace_id: int,
+    plan_id: int | None = None,
+    q: str = "",
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the AI Refactoring & Improvement Planner."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    planner = RefactoringPlannerService(db)
+    plans = planner.list_plans(ws.id)
+    active_plan = planner.get_plan(plan_id, ws.id) if plan_id else (plans[0] if plans else None)
+    items = planner.list_items(active_plan.id, search=q) if active_plan else []
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/refactor.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Refactor Plan — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "plans": plans,
+            "active_plan": active_plan,
+            "items": items,
+            "search": q,
+            "success": success,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/refactor/generate")
+def generate_refactor_plan(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Generate a new prioritized refactoring roadmap."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    plan = RefactoringPlannerService(db).generate_plan(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/refactor?plan_id={plan.id}&success=Generated Refactoring Plan v{plan.version_number} ({plan.total_items} items).",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/refactor/{plan_id}/export")
+def export_refactor_plan(
+    workspace_id: int,
+    plan_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Export refactoring roadmap as JSON."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    planner = RefactoringPlannerService(db)
+    plan = planner.get_plan(plan_id, ws.id)
+    if not plan:
+        return RedirectResponse(url=f"/workspaces/{workspace_id}/refactor", status_code=status.HTTP_303_SEE_OTHER)
+
+    items = planner.list_items(plan.id)
+    payload = {
+        "workspace_id": ws.id,
+        "version": plan.version_number,
+        "total_items": plan.total_items,
+        "items": [
+            {
+                "order": it.implementation_order,
+                "priority": it.priority,
+                "category": it.category,
+                "target_file": it.target_file,
+                "title": it.title,
+                "why": it.why,
+                "violated_principle": it.violated_principle,
+                "how_to_improve": it.how_to_improve,
+                "effort": it.effort,
+                "expected_benefit": it.expected_benefit,
+                "risks": it.risks,
+            }
+            for it in items
+        ],
+    }
+    return Response(
+        content=json.dumps(payload, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="refactor-plan-v{plan.version_number}.json"'},
     )
