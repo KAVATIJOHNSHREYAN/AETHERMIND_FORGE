@@ -93,7 +93,21 @@ class GitHubService:
         return resp.json()
 
     def connect_user_github(self, user: User, access_token: str, profile: dict) -> User:
-        user.github_id = str(profile["id"])
+        from sqlalchemy import select
+
+        gh_id = str(profile["id"])
+        existing_owner = self.db.scalar(
+            select(User).where(User.github_id == gh_id, User.id != user.id)
+        )
+        if existing_owner:
+            existing_owner.github_id = None
+            existing_owner.github_username = None
+            existing_owner.avatar_url = None
+            existing_owner.github_token_encrypted = None
+            self.db.add(existing_owner)
+            self.db.flush()
+
+        user.github_id = gh_id
         user.github_username = profile.get("login")
         user.avatar_url = profile.get("avatar_url")
         user.github_token_encrypted = encrypt_token(access_token)
