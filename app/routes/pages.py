@@ -266,12 +266,24 @@ def initialize_repository_workspace(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
+    from urllib.parse import quote
+    from app.utils.logger import get_logger
+    logger = get_logger(__name__)
     try:
         ws = WorkspaceService(db).clone_or_sync(current_user, repo)
         ScannerService(db).scan_workspace(ws)
     except WorkspaceError as exc:
+        db.rollback()
+        logger.warning("Workspace init failed for repo %s: %s", repo_id, exc)
         return RedirectResponse(
-            url=f"/repositories/{repo_id}?error={str(exc)}",
+            url=f"/repositories/{repo_id}?error={quote(str(exc))}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Unexpected error initializing workspace for repo %s", repo_id)
+        return RedirectResponse(
+            url=f"/repositories/{repo_id}?error={quote(f'Initialization failed: {exc}')}",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 

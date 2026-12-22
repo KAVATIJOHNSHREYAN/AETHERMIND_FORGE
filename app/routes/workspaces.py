@@ -84,13 +84,25 @@ def clone_repository(
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
+    from urllib.parse import quote
+    from app.utils.logger import get_logger
+    logger = get_logger(__name__)
     try:
         ws = WorkspaceService(db).clone_or_sync(
             current_user, repo, branch=branch or None
         )
     except WorkspaceError as exc:
+        db.rollback()
+        logger.warning("Clone failed for repo %s: %s", repo_id, exc)
         return RedirectResponse(
-            url=f"/workspaces?error={str(exc)}",
+            url=f"/workspaces?error={quote(str(exc))}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Unexpected error cloning repo %s", repo_id)
+        return RedirectResponse(
+            url=f"/workspaces?error={quote(f'Clone failed: {exc}')}",
             status_code=status.HTTP_303_SEE_OTHER,
         )
 
