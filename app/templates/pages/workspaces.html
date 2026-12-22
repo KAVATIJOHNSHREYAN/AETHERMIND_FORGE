@@ -166,6 +166,20 @@
           <i data-lucide="radar" class="w-3.5 h-3.5"></i>
           <span>APIs</span>
         </a>
+        <a
+          href="/workspaces/{{ ws.id }}/database"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-semibold transition"
+        >
+          <i data-lucide="database" class="w-3.5 h-3.5"></i>
+          <span>DB</span>
+        </a>
+        <a
+          href="/workspaces/{{ ws.id }}/architect"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition"
+        >
+          <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+          <span>Architect</span>
+        </a>
         <form method="post" action="/workspaces/{{ ws.id }}/delete">
           <button
             type="submit"

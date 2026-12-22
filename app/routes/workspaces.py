@@ -14,9 +14,11 @@ from app.models.user import User
 from app.repositories.analysis_repository import AnalysisRepository
 from app.repositories.file_index_repository import FileIndexRepository
 from app.repositories.workspace_repository import WorkspaceRepository
+from app.services.ai_architect_service import AIArchitectService
 from app.services.ai_engineering_service import AIEngineeringService
 from app.services.api_discovery_service import APIDiscoveryService
 from app.services.architecture_service import ArchitectureService
+from app.services.db_intel_service import DatabaseIntelService
 from app.services.documentation_service import DocumentationService
 from app.services.health_score_service import HealthScoreService
 from app.services.refactoring_planner_service import RefactoringPlannerService
@@ -943,5 +945,121 @@ def test_workspace_api(
     summary = f"HTTP {res.get('status_code')} — {res.get('error') or 'OK'}"
     return RedirectResponse(
         url=f"/workspaces/{workspace_id}/apis?test_result={summary}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/database", response_class=HTMLResponse)
+def workspace_database(
+    request: Request,
+    workspace_id: int,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render Database Intelligence & Mermaid ER Diagram."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    report = DatabaseIntelService(db).get_latest(ws.id)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/database.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Database Intel — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "report": report,
+            "tables": json.loads(report.tables_json) if report else [],
+            "optimizations": json.loads(report.optimizations_json) if report else [],
+            "success": success,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/database/discover")
+def discover_workspace_database(
+    workspace_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Run database intelligence discovery on a workspace."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    report = DatabaseIntelService(db).discover(ws)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/database?success=Discovered {report.total_tables} tables and {report.total_relationships} relationships.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.get("/workspaces/{workspace_id}/architect", response_class=HTMLResponse)
+def workspace_architect(
+    request: Request,
+    workspace_id: int,
+    plan_id: int | None = None,
+    success: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Render the AI Software Architect & System Evolution Planner."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    settings = get_settings()
+    repo = db.get(Repository, ws.repository_id)
+    arch_svc = AIArchitectService(db)
+    plans = arch_svc.list_plans(ws.id)
+    active_plan = arch_svc.get_plan(plan_id, ws.id) if plan_id else (plans[0] if plans else None)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/architect.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"AI Architect — {repo.name if repo else 'Workspace'}",
+            "current_user": current_user,
+            "workspace": ws,
+            "repo": repo,
+            "plans": plans,
+            "active_plan": active_plan,
+            "risks": json.loads(active_plan.risks_json) if active_plan else [],
+            "success": success,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/architect/plan")
+def create_architect_plan(
+    workspace_id: int,
+    requirement: str = Form(...),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Generate a new AI Software Architect evolution plan."""
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    plan = AIArchitectService(db).create_evolution_plan(current_user.id, ws, requirement)
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/architect?plan_id={plan.id}&success=Generated Evolution Strategy v{plan.version_number}.",
         status_code=status.HTTP_303_SEE_OTHER,
     )

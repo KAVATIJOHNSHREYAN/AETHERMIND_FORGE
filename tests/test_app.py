@@ -811,3 +811,74 @@ def test_api_discovery_and_safe_testing(tmp_path):
         assert blocked["status_code"] == 400
     finally:
         db.close()
+
+
+def test_database_intel_and_ai_architect(tmp_path):
+    from app.db.session import SessionLocal
+    from app.models.workspace import Workspace
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.ai_architect_service import AIArchitectService
+    from app.services.db_intel_service import DatabaseIntelService
+    from app.services.scanner_service import ScannerService
+    from app.core.security import hash_password
+
+    ws_dir = tmp_path / "db_arch_ws"
+    (ws_dir / "models").mkdir(parents=True)
+    (ws_dir / "models" / "schema.py").write_text(
+        "class User:\n"
+        "    __tablename__ = 'users'\n"
+        "    id: int\n"
+        "class Order:\n"
+        "    __tablename__ = 'orders'\n"
+        "    id: int\n"
+        "    user_id: int = ForeignKey('users.id')\n"
+    )
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"db_{unique}@example.com",
+            username=f"db_{unique}",
+            full_name="DB User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 246001,
+                "name": f"db-repo-{unique}",
+                "full_name": f"db_{unique}/db-repo-{unique}",
+                "owner": {"login": f"db_{unique}"},
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+        ws = Workspace(
+            user_id=user.id,
+            repository_id=repo.id,
+            local_path=str(ws_dir),
+            active_branch="main",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+        ScannerService(db).scan_workspace(ws)
+        db_report = DatabaseIntelService(db).discover(ws)
+        assert db_report.orm_detected == "SQLAlchemy"
+        assert db_report.total_tables == 2
+        assert db_report.total_relationships == 1
+        assert "erDiagram" in db_report.mermaid_erd
+
+        arch_svc = AIArchitectService(db)
+        p1 = arch_svc.create_evolution_plan(user.id, ws, "Add multi-tenant billing")
+        p2 = arch_svc.create_evolution_plan(user.id, ws, "Split into microservices")
+        assert p1.version_number == 1
+        assert p2.version_number == 2
+        assert len(arch_svc.list_plans(ws.id)) == 2
+        assert "2 tables" in p2.strategy_markdown
+    finally:
+        db.close()
