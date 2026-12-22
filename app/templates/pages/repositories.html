@@ -116,10 +116,14 @@
           <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400"></i>
           {{ repo.stars_count }}
         </span>
-        <span class="inline-flex items-center gap-1" title="Forks">
-          <i data-lucide="git-fork" class="w-3.5 h-3.5 text-slate-400"></i>
-          {{ repo.forks_count }}
-        </span>
+        <form method="post" action="/workspaces/clone/{{ repo.id }}" class="inline">
+          <button
+            type="submit"
+            class="px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 font-semibold transition"
+          >
+            Clone
+          </button>
+        </form>
       </div>
     </div>
   </div>

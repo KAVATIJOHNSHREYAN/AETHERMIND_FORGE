@@ -149,3 +149,71 @@ def test_repository_upsert_and_search():
         assert items[0].full_name == sample["full_name"]
     finally:
         db.close()
+
+
+def test_workspace_clone_branch_switch_and_cleanup(tmp_path):
+    import subprocess
+    from app.db.session import SessionLocal
+    from app.repositories.repository_repository import RepositoryRepository
+    from app.repositories.user_repository import UserRepository
+    from app.services.workspace_service import WorkspaceService
+    from app.core.security import hash_password
+
+    # Create a local git repo to clone deterministically
+    origin_dir = tmp_path / "origin_repo"
+    origin_dir.mkdir()
+    subprocess.run(["git", "init", "-b", "main"], cwd=origin_dir, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=origin_dir, check=True)
+    subprocess.run(["git", "config", "user.name", "Test"], cwd=origin_dir, check=True)
+    (origin_dir / "README.md").write_text("# Aethermind Test\n")
+    subprocess.run(["git", "add", "."], cwd=origin_dir, check=True)
+    subprocess.run(["git", "commit", "-m", "initial commit"], cwd=origin_dir, check=True, capture_output=True)
+    subprocess.run(["git", "checkout", "-b", "feature"], cwd=origin_dir, check=True, capture_output=True)
+    (origin_dir / "feature.txt").write_text("feature\n")
+    subprocess.run(["git", "add", "."], cwd=origin_dir, check=True)
+    subprocess.run(["git", "commit", "-m", "feature commit"], cwd=origin_dir, check=True, capture_output=True)
+    subprocess.run(["git", "checkout", "main"], cwd=origin_dir, check=True, capture_output=True)
+
+    unique = uuid.uuid4().hex[:8]
+    db = SessionLocal()
+    try:
+        user = UserRepository(db).create(
+            email=f"ws_{unique}@example.com",
+            username=f"ws_{unique}",
+            full_name="WS User",
+            hashed_password=hash_password("Password123!"),
+        )
+        repo = RepositoryRepository(db).upsert_from_github(
+            user.id,
+            {
+                "id": 888001,
+                "name": f"ws-repo-{unique}",
+                "full_name": f"ws_{unique}/ws-repo-{unique}",
+                "owner": {"login": f"ws_{unique}"},
+                "html_url": str(origin_dir),
+                "default_branch": "main",
+                "private": False,
+            },
+        )
+
+        svc = WorkspaceService(db)
+        ws = svc.clone_or_sync(user, repo, branch="main")
+        assert ws.status == "ready"
+        assert ws.active_branch == "main"
+        assert ws.latest_commit_message == "initial commit"
+        assert ws.size_bytes > 0
+
+        # Duplicate clone should reuse the same workspace and switch branch
+        ws2 = svc.clone_or_sync(user, repo, branch="feature")
+        assert ws2.id == ws.id
+        assert ws2.active_branch == "feature"
+        assert ws2.latest_commit_message == "feature commit"
+
+        # Cleanup
+        from pathlib import Path
+        ws_path = Path(ws2.local_path)
+        assert ws_path.exists()
+        svc.delete_workspace(ws2)
+        assert not ws_path.exists()
+    finally:
+        db.close()

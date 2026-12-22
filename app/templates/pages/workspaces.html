@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Project Workspaces</h1>
+    <p class="text-sm text-slate-400 mt-1">Isolated server-side clones with branch switching and storage management.</p>
+  </div>
+  <a
+    href="/repositories"
+    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-sm font-medium text-slate-200 transition"
+  >
+    <i data-lucide="folder-git-2" class="w-4 h-4 text-sky-400"></i>
+    <span>Browse Repositories</span>
+  </a>
+</div>
+
+{% if error %}
+<div class="mb-6 px-4 py-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm flex items-center gap-2">
+  <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+  <span>{{ error }}</span>
+</div>
+{% endif %}
+
+{% if success %}
+<div class="mb-6 px-4 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm flex items-center gap-2">
+  <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+  <span>{{ success }}</span>
+</div>
+{% endif %}
+
+{% if items %}
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+  {% for ws, repo in items %}
+  <div class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between gap-4">
+    <div>
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <h2 class="text-lg font-semibold text-white">{{ repo.full_name }}</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Branch: <span class="text-sky-300 font-medium">{{ ws.active_branch }}</span>
+            • Size: <span class="text-slate-200">{{ "%.2f"|format(ws.size_bytes / 1024 / 1024) }} MB</span>
+          </p>
+        </div>
+        {% if ws.status == 'ready' %}
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          Ready
+        </span>
+        {% elif ws.status == 'cloning' %}
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-ping"></span>
+          Cloning...
+        </span>
+        {% else %}
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
+          Error
+        </span>
+        {% endif %}
+      </div>
+
+      {% if ws.latest_commit_hash %}
+      <div class="rounded-xl bg-navy-950/70 border border-slate-800/80 p-3 text-xs space-y-1 mb-3">
+        <div class="flex items-center justify-between text-slate-400">
+          <span>Latest Commit</span>
+          <code class="text-sky-300">{{ ws.latest_commit_hash }}</code>
+        </div>
+        <p class="text-slate-200 truncate">{{ ws.latest_commit_message }}</p>
+      </div>
+      {% endif %}
+
+      {% if ws.error_message %}
+      <p class="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-2.5 mb-3">
+        {{ ws.error_message }}
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="pt-3 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+      <form method="post" action="/workspaces/{{ ws.id }}/branch" class="flex items-center gap-2">
+        <input
+          type="text"
+          name="branch"
+          value="{{ ws.active_branch }}"
+          placeholder="Branch name"
+          class="w-32 px-3 py-1.5 rounded-xl bg-navy-950/80 border border-slate-700/80 text-xs text-white focus:outline-none focus:border-sky-400"
+        />
+        <button
+          type="submit"
+          class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition"
+        >
+          Switch
+        </button>
+      </form>
+
+      <form method="post" action="/workspaces/{{ ws.id }}/delete">
+        <button
+          type="submit"
+          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold transition"
+        >
+          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          <span>Delete</span>
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="glass-panel rounded-2xl p-10 text-center">
+  <div class="w-12 h-12 rounded-2xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 mx-auto mb-4">
+    <i data-lucide="hard-drive" class="w-6 h-6"></i>
+  </div>
+  <h2 class="text-lg font-semibold text-white">No Active Workspaces</h2>
+  <p class="text-sm text-slate-400 mt-2 max-w-md mx-auto">
+    Go to Repositories and click "Clone" on any synchronized repository to create an isolated workspace.
+  </p>
+</div>
+{% endif %}
+{% endblock %}

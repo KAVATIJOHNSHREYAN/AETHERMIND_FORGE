@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import get_settings
 from app.db.session import Base, engine
-from app.routes import api, auth, pages
+from app.routes import api, auth, pages, workspaces
 from app.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -33,6 +33,7 @@ def create_app() -> FastAPI:
     application.mount("/static", StaticFiles(directory="app/static"), name="static")
     application.include_router(pages.router)
     application.include_router(auth.router)
+    application.include_router(workspaces.router)
     application.include_router(api.router)
 
     return application
