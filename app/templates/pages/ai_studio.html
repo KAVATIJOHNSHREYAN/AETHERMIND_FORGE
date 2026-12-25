@@ -8,16 +8,29 @@
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
   <div class="glass-panel rounded-2xl p-5 space-y-4">
     <h2 class="text-sm font-semibold text-white">AI Providers</h2>
-    <form method="post" action="/ai-studio/providers" class="flex gap-2">
-      <input type="text" name="provider_name" required placeholder="Provider (e.g. OpenAI, Ollama)" class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
-      <input type="text" name="model_name" required placeholder="Model" class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
-      <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-semibold text-xs">Add</button>
+    <form method="post" action="/ai-studio/providers" class="space-y-2">
+      <div class="flex gap-2">
+        <input type="text" name="provider_name" required placeholder="Provider (OpenAI, Gemini, Ollama)" class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
+        <input type="text" name="model_name" required placeholder="Model (e.g. gpt-4o-mini, llama3.1)" class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
+      </div>
+      <div class="flex gap-2">
+        <input type="text" name="base_url" placeholder="Base URL (optional, e.g. http://localhost:11434/v1)" class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
+        <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 text-slate-950 font-semibold text-xs">Add Provider</button>
+      </div>
     </form>
     <div class="space-y-2 text-xs">
       {% for pr in providers %}
-      <div class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 flex justify-between">
-        <span class="text-white font-medium">{{ pr.provider_name }} — {{ pr.model_name }}</span>
-        <span class="text-emerald-400">Active</span>
+      <div class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 space-y-2">
+        <div class="flex justify-between">
+          <span class="text-white font-medium">{{ pr.provider_name }} — {{ pr.model_name }}</span>
+          <span class="text-emerald-400">Active</span>
+        </div>
+        <form method="post" action="/ai-studio/test" class="flex flex-wrap gap-2">
+          <input type="hidden" name="provider_id" value="{{ pr.id }}" />
+          <input type="password" name="api_key" placeholder="API Key (blank for local Ollama)" class="flex-1 px-2.5 py-1 rounded-lg bg-navy-950 border border-slate-700 text-[11px] text-white" />
+          <input type="text" name="prompt" value="Say hello from Aethermind Forge!" class="flex-1 px-2.5 py-1 rounded-lg bg-navy-950 border border-slate-700 text-[11px] text-white" />
+          <button type="submit" class="px-3 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-semibold">Test Live</button>
+        </form>
       </div>
       {% endfor %}
     </div>

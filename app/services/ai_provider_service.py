@@ -49,3 +49,41 @@ class AIProviderService:
                 select(PromptTemplate).order_by(PromptTemplate.created_at.desc()).limit(30)
             ).all()
         )
+
+    def test_provider_live(self, provider_id: int, api_key: str, prompt: str) -> str:
+        """Perform a real HTTP call to the configured OpenAI-compatible or Ollama provider."""
+        import httpx
+
+        cfg = self.db.get(AIProviderConfig, provider_id)
+        if not cfg:
+            return "Provider not found."
+
+        default_urls = {
+            "openai": "https://api.openai.com/v1",
+            "openrouter": "https://openrouter.ai/api/v1",
+            "ollama": "http://localhost:11434/v1",
+            "gemini": "https://generativelanguage.googleapis.com/v1beta/openai",
+        }
+        base = (cfg.base_url or default_urls.get(cfg.provider_name.lower(), "http://localhost:11434/v1")).rstrip("/")
+        url = f"{base}/chat/completions"
+        headers = {"Content-Type": "application/json"}
+        if api_key.strip():
+            headers["Authorization"] = f"Bearer {api_key.strip()}"
+
+        try:
+            with httpx.Client(timeout=15.0) as client:
+                resp = client.post(
+                    url,
+                    headers=headers,
+                    json={
+                        "model": cfg.model_name,
+                        "messages": [{"role": "user", "content": prompt.strip() or "Say hello in one sentence."}],
+                        "temperature": cfg.temperature,
+                    },
+                )
+            if resp.status_code != 200:
+                return f"HTTP {resp.status_code} from {url}: {resp.text[:300]}"
+            data = resp.json()
+            return data["choices"][0]["message"]["content"]
+        except Exception as exc:
+            return f"Connection error to {url}: {exc}"

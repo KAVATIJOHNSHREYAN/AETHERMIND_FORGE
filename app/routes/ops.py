@@ -161,6 +161,27 @@ def toggle_plugin(
     return RedirectResponse(url="/plugins", status_code=status.HTTP_303_SEE_OTHER)
 
 
+@router.post("/plugins/{plugin_id}/run")
+def run_plugin(
+    plugin_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    from urllib.parse import quote
+    output = PluginService(db).execute_plugin(plugin_id)
+    return RedirectResponse(url=f"/plugins?success={quote(output)}", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/plugins/{plugin_id}/uninstall")
+def uninstall_plugin(
+    plugin_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    PluginService(db).uninstall_plugin(plugin_id)
+    return RedirectResponse(url="/plugins?success=Plugin uninstalled and files removed.", status_code=status.HTTP_303_SEE_OTHER)
+
+
 @router.get("/ai-studio", response_class=HTMLResponse)
 def ai_studio_page(
     request: Request,
@@ -192,11 +213,25 @@ def ai_studio_page(
 def add_ai_provider(
     provider_name: str = Form(...),
     model_name: str = Form(...),
+    base_url: str = Form(""),
     current_user: User = Depends(require_authenticated_user),
     db: Session = Depends(get_db),
 ):
-    AIProviderService(db).add_provider(provider_name, model_name)
+    AIProviderService(db).add_provider(provider_name, model_name, base_url=base_url or None)
     return RedirectResponse(url="/ai-studio?success=Added AI provider.", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.post("/ai-studio/test")
+def test_ai_provider(
+    provider_id: int = Form(...),
+    api_key: str = Form(""),
+    prompt: str = Form("Hello!"),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    from urllib.parse import quote
+    result = AIProviderService(db).test_provider_live(provider_id, api_key, prompt)
+    return RedirectResponse(url=f"/ai-studio?success={quote(result[:400])}", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/ai-studio/prompts")

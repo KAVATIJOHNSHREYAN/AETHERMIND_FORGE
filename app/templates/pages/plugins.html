@@ -60,11 +60,23 @@
         </div>
         <p class="text-xs text-slate-400 mt-1">{{ p.description or 'Extension module' }}</p>
       </div>
-      <form method="post" action="/plugins/{{ p.id }}/toggle">
-        <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold {{ 'bg-emerald-500/20 text-emerald-300' if p.enabled else 'bg-slate-700 text-slate-300' }}">
-          {{ 'Enabled' if p.enabled else 'Disabled' }}
-        </button>
-      </form>
+      <div class="flex flex-wrap items-center gap-2">
+        <form method="post" action="/plugins/{{ p.id }}/toggle">
+          <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold {{ 'bg-emerald-500/20 text-emerald-300' if p.enabled else 'bg-slate-700 text-slate-300' }}">
+            {{ 'Enabled' if p.enabled else 'Disabled' }}
+          </button>
+        </form>
+        <form method="post" action="/plugins/{{ p.id }}/run">
+          <button type="submit" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold">
+            Run
+          </button>
+        </form>
+        <form method="post" action="/plugins/{{ p.id }}/uninstall">
+          <button type="submit" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold">
+            Uninstall
+          </button>
+        </form>
+      </div>
     </div>
     {% else %}
     <p class="text-sm text-slate-400">No plugins installed yet. Pick one from Recommended Plugins above!</p>
