@@ -70,19 +70,31 @@ Modern software teams juggle dozens of disconnected tools to understand code qua
 
 ```mermaid
 flowchart TD
-    User["Developer / Technical Reviewer"] --> Web["FastAPI + Jinja2 + Tailwind + Alpine.js + HTMX"]
-    Web --> Auth["JWT Auth + GitHub OAuth (Fernet Encrypted)"]
-    Web --> Demo["One-Click Live Demo (/demo)"]
-    Web --> WS["Isolated Git Workspaces"]
-    WS --> Scan["File Scanner & Indexer"]
-    Scan --> Static["Static Code Analyzer"]
-    Scan --> Arch["Architecture Discovery (Mermaid.js)"]
-    Scan --> Sec["Security & Dependency Scanner"]
-    Scan --> APIDB["API Discovery & Database ERD Engine"]
-    Static & Arch & Sec --> Health["9-Pillar Engineering Health Score + Chart.js"]
-    Health --> Share["Public Shareable Reports (/share/token)"]
-    Health --> AI["AI Copilot (SSE), Docs Generator & Refactoring Planner"]
-    AI --> DB[("PostgreSQL / SQLite via SQLAlchemy + Alembic")]
+    User(["Developer / Technical Reviewer"]):::entry --> Web["FastAPI + Jinja2 + Tailwind + Alpine.js + HTMX"]:::web
+    Web --> Auth["JWT Auth + GitHub OAuth (Fernet Encrypted)"]:::auth
+    Web --> Demo["One-Click Live Demo (/demo)"]:::demo
+    Web --> WS["Isolated Git Workspaces"]:::git
+    WS --> Scan["File Scanner & Indexer"]:::engine
+    Scan --> Static["Static Code Analyzer"]:::engine
+    Scan --> Arch["Architecture Discovery (Mermaid.js)"]:::engine
+    Scan --> Sec["Security & Dependency Scanner"]:::security
+    Scan --> APIDB["API Discovery & Database ERD Engine"]:::engine
+    Static & Arch & Sec --> Health["9-Pillar Engineering Health Score + Chart.js"]:::score
+    Health --> Share["Public Shareable Reports (/share/token)"]:::output
+    Health --> AI["AI Copilot (SSE), Docs Generator & Refactoring Planner"]:::ai
+    AI --> DB[("PostgreSQL / SQLite via SQLAlchemy + Alembic")]:::db
+
+    classDef entry fill:#0284c7,stroke:#38bdf8,color:#ffffff,stroke-width:2px
+    classDef web fill:#0369a1,stroke:#7dd3fc,color:#ffffff,stroke-width:2px
+    classDef auth fill:#be123c,stroke:#fb7185,color:#ffffff,stroke-width:2px
+    classDef demo fill:#d97706,stroke:#fbbf24,color:#ffffff,stroke-width:2px
+    classDef git fill:#0f766e,stroke:#2dd4bf,color:#ffffff,stroke-width:2px
+    classDef engine fill:#4f46e5,stroke:#818cf8,color:#ffffff,stroke-width:2px
+    classDef security fill:#9f1239,stroke:#fda4af,color:#ffffff,stroke-width:2px
+    classDef score fill:#059669,stroke:#34d399,color:#ffffff,stroke-width:2px
+    classDef ai fill:#7c3aed,stroke:#c084fc,color:#ffffff,stroke-width:2px
+    classDef output fill:#0d9488,stroke:#5eead4,color:#ffffff,stroke-width:2px
+    classDef db fill:#334155,stroke:#94a3b8,color:#ffffff,stroke-width:2px
 ```
 
 ---

@@ -10,19 +10,28 @@ When you click **Compute Score** on any repository workspace, Aethermind Forge a
 
 ```mermaid
 flowchart TD
-    A["User Opens Repository Workspace"] --> B["Git Clone into Isolated Workspace"]
-    B --> C{"Click Compute Score"}
-    C --> D["1. File Scanner<br/>(ScannerService)"]
-    D --> E["2. Static Code Analyzer<br/>(StaticAnalysisService)"]
-    D --> F["3. Architecture Discovery<br/>(ArchitectureService)"]
-    D --> G["4. Security & Dependency Scanner<br/>(SecurityIntelService)"]
-    E --> H["HealthScoreService.compute_snapshot()"]
+    A(["User Opens Repository Workspace"]):::entry --> B["Git Clone into Isolated Workspace"]:::git
+    B --> C{"Click Compute Score"}:::decision
+    C --> D["1. File Scanner<br/>(ScannerService)"]:::engine
+    D --> E["2. Static Code Analyzer<br/>(StaticAnalysisService)"]:::engine
+    D --> F["3. Architecture Discovery<br/>(ArchitectureService)"]:::engine
+    D --> G["4. Security & Dependency Scanner<br/>(SecurityIntelService)"]:::security
+    E --> H["HealthScoreService.compute_snapshot()"]:::score
     F --> H
     G --> H
-    H --> I["Calculate 9 Independent Pillar Scores (0-100)"]
-    I --> J["Overall Engineering Score = Average of 9 Pillars"]
-    J --> K["Store EngineeringHealthSnapshot in Database"]
-    K --> L["Render Dashboard, Explanations & Recommendations"]
+    H --> I["Calculate 9 Independent Pillar Scores (0-100)"]:::score
+    I --> J["Overall Engineering Score = Average of 9 Pillars"]:::score
+    J --> K[("Store EngineeringHealthSnapshot in DB")]:::db
+    K --> L(["Render Dashboard, Radar Chart & Recommendations"]):::output
+
+    classDef entry fill:#0284c7,stroke:#38bdf8,color:#ffffff,stroke-width:2px
+    classDef git fill:#0f766e,stroke:#2dd4bf,color:#ffffff,stroke-width:2px
+    classDef decision fill:#d97706,stroke:#fbbf24,color:#ffffff,stroke-width:2px
+    classDef engine fill:#4f46e5,stroke:#818cf8,color:#ffffff,stroke-width:2px
+    classDef security fill:#be123c,stroke:#fb7185,color:#ffffff,stroke-width:2px
+    classDef score fill:#059669,stroke:#34d399,color:#ffffff,stroke-width:2px
+    classDef db fill:#334155,stroke:#94a3b8,color:#ffffff,stroke-width:2px
+    classDef output fill:#7c3aed,stroke:#c084fc,color:#ffffff,stroke-width:2px
 ```
 
 ---
@@ -117,21 +126,21 @@ $$\text{Overall Score} = \text{round}\left(\frac{P_1 + P_2 + P_3 + P_4 + P_5 + P
 ```mermaid
 flowchart LR
     subgraph Client["Frontend (Dark / Light Glassmorphism UI)"]
-        UI["Jinja2 + Tailwind CSS + Alpine.js + HTMX"]
-        CMD["Ctrl+K Command Palette & Mermaid Diagrams"]
+        UI["Jinja2 + Tailwind CSS + Alpine.js + HTMX"]:::client
+        CMD["Ctrl+K Command Palette & Mermaid Diagrams"]:::client
     end
 
     subgraph Backend["FastAPI Application (app/main.py)"]
-        AUTH["Auth & GitHub OAuth<br/>(JWT HTTP-Only Cookies + Fernet)"]
-        WS["Workspace & Git Engine<br/>(Isolated Clones + Branching)"]
-        INTEL["Intelligence Engines<br/>(Scanner, Static, Arch, Security, API, DB)"]
-        AI["Multi-AI Provider & Offline Model<br/>(Copilot, Docs, Refactoring, PR Review)"]
-        EXT["Enterprise Ops<br/>(Real PyPI Plugins, Teams, Jobs, Automation)"]
+        AUTH["Auth & GitHub OAuth<br/>(JWT HTTP-Only Cookies + Fernet)"]:::auth
+        WS["Workspace & Git Engine<br/>(Isolated Clones + Branching)"]:::git
+        INTEL["Intelligence Engines<br/>(Scanner, Static, Arch, Security, API, DB)"]:::engine
+        AI["Multi-AI Provider & Offline Model<br/>(Copilot SSE, Docs, Refactoring, PR Review)"]:::ai
+        EXT["Enterprise Ops<br/>(Real PyPI Plugins, Teams, Jobs, Automation)"]:::ops
     end
 
     subgraph Storage["Persistence Layer"]
-        DB[("SQLite / PostgreSQL<br/>(SQLAlchemy + Alembic)")]
-        FS[("Local Workspaces<br/>(./workspaces/)")]
+        DB[("SQLite / PostgreSQL<br/>(SQLAlchemy + Alembic)")]:::db
+        FS[("Local Workspaces<br/>(./workspaces/)")]:::db
     end
 
     UI --> AUTH
@@ -146,6 +155,14 @@ flowchart LR
     INTEL --> DB
     AI --> DB
     EXT --> DB
+
+    classDef client fill:#0284c7,stroke:#38bdf8,color:#ffffff,stroke-width:2px
+    classDef auth fill:#be123c,stroke:#fb7185,color:#ffffff,stroke-width:2px
+    classDef git fill:#0f766e,stroke:#2dd4bf,color:#ffffff,stroke-width:2px
+    classDef engine fill:#4f46e5,stroke:#818cf8,color:#ffffff,stroke-width:2px
+    classDef ai fill:#7c3aed,stroke:#c084fc,color:#ffffff,stroke-width:2px
+    classDef ops fill:#d97706,stroke:#fbbf24,color:#ffffff,stroke-width:2px
+    classDef db fill:#334155,stroke:#94a3b8,color:#ffffff,stroke-width:2px
 ```
 
 ---
