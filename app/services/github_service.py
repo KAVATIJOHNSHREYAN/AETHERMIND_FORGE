@@ -37,6 +37,7 @@ class GitHubService:
                 "redirect_uri": redirect_uri,
                 "scope": "read:user repo",
                 "state": state,
+                "prompt": "select_account",
             }
         )
         url = f"{self.OAUTH_AUTHORIZE_URL}?{params}"
@@ -111,6 +112,16 @@ class GitHubService:
         user.github_username = profile.get("login")
         user.avatar_url = profile.get("avatar_url")
         user.github_token_encrypted = encrypt_token(access_token)
+        self.db.add(user)
+        self.db.commit()
+        self.db.refresh(user)
+        return user
+
+    def disconnect_user_github(self, user: User) -> User:
+        user.github_id = None
+        user.github_username = None
+        user.avatar_url = None
+        user.github_token_encrypted = None
         self.db.add(user)
         self.db.commit()
         self.db.refresh(user)

@@ -314,3 +314,16 @@ def github_oauth_callback(
     _set_session_cookie(response, user)
     response.delete_cookie(key="github_oauth_state", path="/")
     return response
+
+
+@router.post("/auth/github/disconnect")
+def github_oauth_disconnect(
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Disconnect the current GitHub account so the user can connect another account."""
+    GitHubService(db).disconnect_user_github(current_user)
+    return RedirectResponse(
+        url="/repositories?success=Disconnected GitHub account. Click Connect GitHub to choose another account.",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
