@@ -1,28 +1,54 @@
 <!-- Futuristic 3D Holographic Robotic Guide Assistant (AETHER-BOT — 100% Offline, No API Key) -->
 <style>
   @keyframes aetherFloat {
-    0%, 100% { transform: translateY(0px) rotateY(-6deg); }
-    50% { transform: translateY(-7px) rotateY(6deg); }
+
+    0%,
+    100% {
+      transform: translateY(0px) rotateY(-6deg);
+    }
+
+    50% {
+      transform: translateY(-7px) rotateY(6deg);
+    }
   }
+
   @keyframes aetherOrbit {
-    0% { transform: rotateX(70deg) rotateZ(0deg); }
-    100% { transform: rotateX(70deg) rotateZ(360deg); }
+    0% {
+      transform: rotateX(70deg) rotateZ(0deg);
+    }
+
+    100% {
+      transform: rotateX(70deg) rotateZ(360deg);
+    }
   }
+
   @keyframes aetherBlink {
-    0%, 92%, 100% { transform: scaleY(1); }
-    96% { transform: scaleY(0.15); }
+
+    0%,
+    92%,
+    100% {
+      transform: scaleY(1);
+    }
+
+    96% {
+      transform: scaleY(0.15);
+    }
   }
+
   .aether-bot-float {
     animation: aetherFloat 3.6s ease-in-out infinite;
     transform-style: preserve-3d;
   }
+
   .aether-bot-orbit {
     animation: aetherOrbit 6s linear infinite;
   }
+
   .aether-bot-eyes {
     transform-origin: center;
     animation: aetherBlink 4.2s infinite;
   }
+
   .aether-hud {
     background: linear-gradient(155deg, rgba(8, 15, 34, 0.96), rgba(15, 23, 42, 0.94));
     box-shadow: 0 0 35px rgba(56, 189, 248, 0.22), inset 0 0 24px rgba(99, 102, 241, 0.12);
@@ -30,8 +56,7 @@
   }
 </style>
 
-<div
-  x-data="{
+<div x-data="{
     open: false,
     thinking: false,
     input: '',
@@ -83,48 +108,49 @@
         });
       }
     }
-  }"
-  class="fixed bottom-5 right-5 z-50 flex flex-col items-end"
->
+  }" class="fixed bottom-5 right-5 z-50 flex flex-col items-end">
   <!-- Holographic HUD Chat Window -->
-  <div
-    x-show="open"
-    x-transition
-    style="display: none;"
-    class="aether-hud mb-3 w-[340px] sm:w-[390px] rounded-2xl overflow-hidden backdrop-blur-xl"
-  >
+  <div x-show="open" x-transition style="display: none;"
+    class="aether-hud mb-3 w-[340px] sm:w-[390px] rounded-2xl overflow-hidden backdrop-blur-xl">
     <!-- HUD Header with Mini 3D Robot -->
-    <div class="px-4 py-3 border-b border-sky-400/20 bg-gradient-to-r from-sky-500/15 via-indigo-500/10 to-transparent flex items-center justify-between">
+    <div
+      class="px-4 py-3 border-b border-sky-400/20 bg-gradient-to-r from-sky-500/15 via-indigo-500/10 to-transparent flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-navy-950/90 border border-sky-400/40 flex items-center justify-center relative overflow-hidden">
+        <div
+          class="w-10 h-10 rounded-xl bg-navy-950/90 border border-sky-400/40 flex items-center justify-center relative overflow-hidden">
           <svg viewBox="0 0 64 64" class="w-8 h-8">
             <defs>
               <linearGradient id="miniHead" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#38bdf8"/>
-                <stop offset="100%" stop-color="#6366f1"/>
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#6366f1" />
               </linearGradient>
             </defs>
-            <rect x="14" y="14" width="36" height="28" rx="10" fill="#0f172a" stroke="url(#miniHead)" stroke-width="2.5"/>
-            <rect x="20" y="21" width="24" height="12" rx="5" fill="#020617" stroke="#38bdf8" stroke-width="1"/>
+            <rect x="14" y="14" width="36" height="28" rx="10" fill="#0f172a" stroke="url(#miniHead)"
+              stroke-width="2.5" />
+            <rect x="20" y="21" width="24" height="12" rx="5" fill="#020617" stroke="#38bdf8" stroke-width="1" />
             <g class="aether-bot-eyes">
-              <circle cx="27" cy="27" r="3" fill="#38bdf8"/>
-              <circle cx="37" cy="27" r="3" fill="#38bdf8"/>
+              <circle cx="27" cy="27" r="3" fill="#38bdf8" />
+              <circle cx="37" cy="27" r="3" fill="#38bdf8" />
             </g>
-            <path d="M22 46 C22 42, 42 42, 42 46 L46 56 L18 56 Z" fill="#1e293b" stroke="url(#miniHead)" stroke-width="2"/>
-            <circle cx="32" cy="50" r="3" fill="#34d399"/>
+            <path d="M22 46 C22 42, 42 42, 42 46 L46 56 L18 56 Z" fill="#1e293b" stroke="url(#miniHead)"
+              stroke-width="2" />
+            <circle cx="32" cy="50" r="3" fill="#34d399" />
           </svg>
         </div>
         <div>
           <div class="text-xs font-bold text-white tracking-wider flex items-center gap-1.5">
             <span>AETHER-BOT</span>
-            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-[9px] text-emerald-300 font-mono">OFFLINE</span>
+            <span
+              class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/30 text-[9px] text-emerald-300 font-mono">OFFLINE</span>
           </div>
           <div class="text-[10px] text-sky-300/80">3D Holographic Guide • Zero API Key</div>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <a href="/faq" class="text-[10px] px-2 py-1 rounded-lg bg-white/5 hover:bg-sky-500/20 text-sky-300 transition">FAQ</a>
-        <button type="button" @click="open = false" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition">✕</button>
+        <a href="/faq"
+          class="text-[10px] px-2 py-1 rounded-lg bg-white/5 hover:bg-sky-500/20 text-sky-300 transition">FAQ</a>
+        <button type="button" @click="open = false"
+          class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition">✕</button>
       </div>
     </div>
 
@@ -132,12 +158,13 @@
     <div x-ref="botScroll" class="p-3.5 h-72 overflow-y-auto space-y-3 text-xs">
       <template x-for="(m, idx) in messages" :key="idx">
         <div :class="m.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
-          <div :class="m.role === 'user'
+          <div
+            :class="m.role === 'user'
             ? 'max-w-[82%] px-3 py-2 rounded-2xl rounded-br-sm bg-sky-500 text-slate-950 font-medium'
-            : 'max-w-[90%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-slate-900/90 border border-sky-400/20 text-slate-200 space-y-2'"
-          >
+            : 'max-w-[90%] px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-slate-900/90 border border-sky-400/20 text-slate-200 space-y-2'">
             <template x-if="m.role === 'bot' && m.category">
-              <div class="flex items-center justify-between text-[9px] uppercase tracking-wider text-sky-400 font-semibold">
+              <div
+                class="flex items-center justify-between text-[9px] uppercase tracking-wider text-sky-400 font-semibold">
                 <span x-text="m.category"></span>
                 <span x-show="m.confidence" x-text="'Match ' + m.confidence" class="text-emerald-400"></span>
               </div>
@@ -146,74 +173,75 @@
             <template x-if="m.actions && m.actions.length">
               <div class="flex flex-wrap gap-1.5 pt-1">
                 <template x-for="act in m.actions" :key="act.url">
-                  <a :href="act.url" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 hover:bg-sky-500/30 text-sky-300 text-[10px] font-semibold transition" x-text="act.label + ' →'"></a>
+                  <a :href="act.url"
+                    class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 hover:bg-sky-500/30 text-sky-300 text-[10px] font-semibold transition"
+                    x-text="act.label + ' →'"></a>
                 </template>
               </div>
             </template>
           </div>
         </div>
       </template>
-      <div x-show="thinking" class="text-[11px] text-sky-300 animate-pulse px-2">AETHER-BOT scanning local knowledge core...</div>
+      <div x-show="thinking" class="text-[11px] text-sky-300 animate-pulse px-2">AETHER-BOT scanning local knowledge
+        core...</div>
     </div>
 
     <!-- Quick Chips -->
     <div class="px-3 py-2 border-t border-slate-800/80 flex flex-wrap gap-1.5 bg-slate-950/50">
       <template x-for="qp in quickPrompts" :key="qp">
-        <button type="button" @click="send(qp)" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-sky-500/20 border border-slate-700/70 text-[10px] text-slate-300 hover:text-sky-200 transition" x-text="qp"></button>
+        <button type="button" @click="send(qp)"
+          class="px-2 py-1 rounded-lg bg-white/5 hover:bg-sky-500/20 border border-slate-700/70 text-[10px] text-slate-300 hover:text-sky-200 transition"
+          x-text="qp"></button>
       </template>
     </div>
 
     <!-- Input Bar -->
     <form @submit.prevent="send()" class="p-2.5 border-t border-sky-400/20 bg-slate-950/80 flex items-center gap-2">
-      <input
-        x-model="input"
-        type="text"
-        placeholder="Ask anything (even tricky questions)..."
-        class="flex-1 bg-slate-900/90 border border-slate-700/80 focus:border-sky-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
-      />
-      <button type="submit" :disabled="thinking" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 hover:from-sky-300 hover:to-indigo-400 text-slate-950 font-bold text-xs transition">
+      <input x-model="input" type="text" placeholder="Ask anything (even tricky questions)..."
+        class="flex-1 bg-slate-900/90 border border-slate-700/80 focus:border-sky-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none" />
+      <button type="submit" :disabled="thinking"
+        class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-400 to-indigo-500 hover:from-sky-300 hover:to-indigo-400 text-slate-950 font-bold text-xs transition">
         Ask
       </button>
     </form>
   </div>
 
   <!-- 3D Robotic Holographic Trigger Button -->
-  <button
-    type="button"
-    @click="open = !open"
-    title="Open AETHER-BOT — 3D Offline Guide Assistant"
-    class="group relative w-16 h-16 flex items-center justify-center focus:outline-none"
-    style="perspective: 400px;"
-  >
+  <button type="button" @click="open = !open" title="Open AETHER-BOT — 3D Offline Guide Assistant"
+    class="group relative w-16 h-16 flex items-center justify-center focus:outline-none" style="perspective: 400px;">
     <!-- Glowing Orbital Ring -->
-    <span class="aether-bot-orbit absolute inset-0 rounded-full border-2 border-sky-400/50 shadow-[0_0_20px_rgba(56,189,248,0.45)] pointer-events-none"></span>
+    <span
+      class="aether-bot-orbit absolute inset-0 rounded-full border-2 border-sky-400/50 shadow-[0_0_20px_rgba(56,189,248,0.45)] pointer-events-none"></span>
     <!-- 3D Floating Robot Body -->
-    <span class="aether-bot-float relative w-14 h-14 rounded-2xl bg-gradient-to-br from-slate-900 via-navy-950 to-indigo-950 border border-sky-400/60 shadow-[0_0_24px_rgba(56,189,248,0.4)] flex items-center justify-center group-hover:scale-110 transition-transform">
+    <span
+      class="aether-bot-float relative w-14 h-14 rounded-2xl bg-gradient-to-br from-slate-900 via-navy-950 to-indigo-950 border border-sky-400/60 shadow-[0_0_24px_rgba(56,189,248,0.4)] flex items-center justify-center group-hover:scale-110 transition-transform">
       <svg viewBox="0 0 64 64" class="w-11 h-11 drop-shadow-[0_0_8px_rgba(56,189,248,0.7)]">
         <defs>
           <linearGradient id="botArmor" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="50%" stop-color="#818cf8"/>
-            <stop offset="100%" stop-color="#34d399"/>
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="50%" stop-color="#818cf8" />
+            <stop offset="100%" stop-color="#34d399" />
           </linearGradient>
         </defs>
         <!-- Antenna -->
-        <line x1="32" y1="6" x2="32" y2="13" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
-        <circle cx="32" cy="5" r="2.8" fill="#34d399"/>
+        <line x1="32" y1="6" x2="32" y2="13" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" />
+        <circle cx="32" cy="5" r="2.8" fill="#34d399" />
         <!-- 3D Helmet Head -->
-        <rect x="13" y="13" width="38" height="26" rx="10" fill="#0f172a" stroke="url(#botArmor)" stroke-width="2.5"/>
+        <rect x="13" y="13" width="38" height="26" rx="10" fill="#0f172a" stroke="url(#botArmor)" stroke-width="2.5" />
         <!-- Glowing Visor -->
-        <rect x="19" y="19" width="26" height="13" rx="5.5" fill="#020617" stroke="#38bdf8" stroke-width="1.2"/>
+        <rect x="19" y="19" width="26" height="13" rx="5.5" fill="#020617" stroke="#38bdf8" stroke-width="1.2" />
         <g class="aether-bot-eyes">
-          <ellipse cx="26.5" cy="25.5" rx="3.2" ry="3.5" fill="#38bdf8"/>
-          <ellipse cx="37.5" cy="25.5" rx="3.2" ry="3.5" fill="#38bdf8"/>
+          <ellipse cx="26.5" cy="25.5" rx="3.2" ry="3.5" fill="#38bdf8" />
+          <ellipse cx="37.5" cy="25.5" rx="3.2" ry="3.5" fill="#38bdf8" />
         </g>
         <!-- Robotic Torso + Arc Reactor Core -->
-        <path d="M20 43 C20 39, 44 39, 44 43 L49 58 L15 58 Z" fill="#1e293b" stroke="url(#botArmor)" stroke-width="2.2"/>
-        <circle cx="32" cy="50" r="4" fill="#38bdf8" opacity="0.9"/>
-        <circle cx="32" cy="50" r="2" fill="#ffffff"/>
+        <path d="M20 43 C20 39, 44 39, 44 43 L49 58 L15 58 Z" fill="#1e293b" stroke="url(#botArmor)"
+          stroke-width="2.2" />
+        <circle cx="32" cy="50" r="4" fill="#38bdf8" opacity="0.9" />
+        <circle cx="32" cy="50" r="2" fill="#ffffff" />
       </svg>
     </span>
-    <span class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-950 animate-pulse"></span>
+    <span
+      class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-950 animate-pulse"></span>
   </button>
 </div>
