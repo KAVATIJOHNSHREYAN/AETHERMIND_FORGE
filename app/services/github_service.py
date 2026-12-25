@@ -94,7 +94,8 @@ class GitHubService:
         return resp.json()
 
     def connect_user_github(self, user: User, access_token: str, profile: dict) -> User:
-        from sqlalchemy import select
+        from sqlalchemy import delete, select
+        from app.models.repository import Repository
 
         gh_id = str(profile["id"])
         existing_owner = self.db.scalar(
@@ -108,6 +109,10 @@ class GitHubService:
             self.db.add(existing_owner)
             self.db.flush()
 
+        # If switching to a different GitHub account, clear old account's synced repos
+        if user.github_id and user.github_id != gh_id:
+            self.db.execute(delete(Repository).where(Repository.user_id == user.id))
+
         user.github_id = gh_id
         user.github_username = profile.get("login")
         user.avatar_url = profile.get("avatar_url")
@@ -118,6 +123,10 @@ class GitHubService:
         return user
 
     def disconnect_user_github(self, user: User) -> User:
+        from sqlalchemy import delete
+        from app.models.repository import Repository
+
+        self.db.execute(delete(Repository).where(Repository.user_id == user.id))
         user.github_id = None
         user.github_username = None
         user.avatar_url = None
@@ -156,6 +165,19 @@ class GitHubService:
             raise GitHubAPIError("Failed to fetch repositories from GitHub.")
 
         repos = resp.json()
+        # Remove repositories from previously connected GitHub accounts for this user
+        if user.github_username:
+            from sqlalchemy import delete, func
+            from app.models.repository import Repository
+
+            self.db.execute(
+                delete(Repository).where(
+                    Repository.user_id == user.id,
+                    func.lower(Repository.owner) != user.github_username.lower(),
+                )
+            )
+            self.db.commit()
+
         synced_count = 0
         for repo_data in repos:
             self.repo_store.upsert_from_github(user.id, repo_data)
