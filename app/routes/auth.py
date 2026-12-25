@@ -103,6 +103,22 @@ def login_submit(
             ),
             status_code=status.HTTP_400_BAD_REQUEST,
         )
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Unexpected error during login for %s: %s", email, exc)
+        return templates.TemplateResponse(
+            request=request,
+            name="pages/login.html",
+            context=_auth_context(
+                request,
+                "Sign In",
+                "login",
+                error=f"Sign-in failed due to a server error: {type(exc).__name__}. Please try again.",
+                email=email,
+                next_url=next_url,
+            ),
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
     target = next_url if next_url.startswith("/") else "/dashboard"
     response = RedirectResponse(url=target, status_code=status.HTTP_303_SEE_OTHER)
@@ -156,6 +172,23 @@ def register_submit(
                 full_name=full_name,
             ),
             status_code=status.HTTP_400_BAD_REQUEST,
+        )
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Unexpected error during registration for %s: %s", email, exc)
+        return templates.TemplateResponse(
+            request=request,
+            name="pages/register.html",
+            context=_auth_context(
+                request,
+                "Create Account",
+                "register",
+                error=f"Registration failed: {type(exc).__name__} — {exc}",
+                email=email,
+                username=username,
+                full_name=full_name,
+            ),
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         )
 
     response = RedirectResponse(url="/dashboard", status_code=status.HTTP_303_SEE_OTHER)
