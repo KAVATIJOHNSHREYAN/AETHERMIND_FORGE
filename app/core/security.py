@@ -55,6 +55,35 @@ def generate_verification_token() -> str:
     return secrets.token_urlsafe(32)
 
 
+def create_oauth_state_token(user_id: int) -> str:
+    """Create a short-lived signed JWT state token for OAuth CSRF & host-safe user binding."""
+    settings = get_settings()
+    expire = datetime.now(timezone.utc) + timedelta(minutes=10)
+    payload = {
+        "uid": user_id,
+        "nonce": secrets.token_urlsafe(12),
+        "purpose": "github_oauth",
+        "exp": expire,
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
+def decode_oauth_state_token(token: str) -> int | None:
+    """Validate a signed OAuth state token and return the bound user_id, or None."""
+    settings = get_settings()
+    try:
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[settings.JWT_ALGORITHM],
+        )
+        if payload.get("purpose") != "github_oauth":
+            return None
+        return int(payload["uid"])
+    except (JWTError, KeyError, TypeError, ValueError):
+        return None
+
+
 def _get_fernet() -> Fernet:
     """Derive a deterministic Fernet key from SECRET_KEY."""
     settings = get_settings()

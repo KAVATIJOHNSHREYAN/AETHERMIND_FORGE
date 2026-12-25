@@ -1180,3 +1180,19 @@ def test_e2e_all_authenticated_pages_render():
             res = auth_client.get(path)
             assert res.status_code == 200, f"Page {path} failed with {res.status_code}"
             assert "Aethermind Forge" in res.text
+
+
+def test_github_oauth_state_token_and_callback_validation():
+    from app.core.security import create_oauth_state_token, decode_oauth_state_token
+
+    token = create_oauth_state_token(42)
+    assert decode_oauth_state_token(token) == 42
+    assert decode_oauth_state_token("tampered-state") is None
+
+    # Callback with invalid state redirects cleanly without 500
+    resp = client.get(
+        "/auth/github/callback?code=fake&state=invalid",
+        follow_redirects=False,
+    )
+    assert resp.status_code == 303
+    assert "/repositories?error=" in resp.headers["location"]
