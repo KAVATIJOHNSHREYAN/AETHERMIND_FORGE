@@ -1,4 +1,4 @@
-﻿# Aethermind Forge v1.0.0 — One-Command Local Startup (Windows PowerShell)
+# Aethermind Forge v1.0.0 — One-Command Local Startup (Windows PowerShell)
 $ErrorActionPreference = "Stop"
 
 Write-Host "Starting Aethermind Forge v1.0.0..." -ForegroundColor Cyan

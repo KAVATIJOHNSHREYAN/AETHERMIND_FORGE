@@ -82,6 +82,69 @@
   <!-- Footer -->
   {% include "components/footer.html" %}
 
+  <!-- Global Command Palette (Ctrl+K / Cmd+K) -->
+  <div
+    x-data="{
+      open: false,
+      query: '',
+      items: [
+        { label: 'Overview / Landing', url: '/', tag: 'Core' },
+        { label: 'Command Dashboard', url: '/dashboard', tag: 'Core' },
+        { label: 'Repositories', url: '/repositories', tag: 'GitHub' },
+        { label: 'Project Workspaces', url: '/workspaces', tag: 'GitHub' },
+        { label: 'DORA Analytics & Comparison', url: '/analytics', tag: 'Metrics' },
+        { label: 'Team Workspace', url: '/teams', tag: 'Enterprise' },
+        { label: 'Background Jobs', url: '/jobs', tag: 'Ops' },
+        { label: 'Operations & Monitoring', url: '/ops', tag: 'Ops' },
+        { label: 'Plugin Marketplace', url: '/plugins', tag: 'Extensions' },
+        { label: 'AI Studio & Prompt Templates', url: '/ai-studio', tag: 'AI' },
+        { label: 'Security & Compliance Center', url: '/security-center', tag: 'Security' },
+        { label: 'Automation Workflows', url: '/automation', tag: 'Automation' },
+        { label: 'Integration Hub', url: '/integrations', tag: 'Integrations' },
+        { label: 'Admin Console', url: '/admin', tag: 'Governance' },
+        { label: 'Performance & Readiness', url: '/performance', tag: 'Ops' },
+        { label: 'User Profile', url: '/profile', tag: 'Account' }
+      ],
+      get filtered() {
+        const q = this.query.trim().toLowerCase();
+        return q ? this.items.filter(i => i.label.toLowerCase().includes(q) || i.tag.toLowerCase().includes(q)) : this.items;
+      }
+    }"
+    @keydown.window.prevent.ctrl.k="open = !open; $nextTick(() => $refs.cmdInput && $refs.cmdInput.focus())"
+    @keydown.window.prevent.meta.k="open = !open; $nextTick(() => $refs.cmdInput && $refs.cmdInput.focus())"
+    @keydown.window.escape="open = false"
+    x-show="open"
+    x-transition.opacity
+    style="display: none;"
+    class="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4 bg-slate-950/70 backdrop-blur-sm"
+    @click.self="open = false"
+  >
+    <div class="glass-panel rounded-2xl w-full max-w-lg overflow-hidden">
+      <div class="p-3 border-b border-slate-800/80 flex items-center gap-2">
+        <i data-lucide="search" class="w-4 h-4 text-sky-400 ml-1"></i>
+        <input
+          x-ref="cmdInput"
+          x-model="query"
+          type="text"
+          placeholder="Jump to any page or module... (Esc to close)"
+          class="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none py-1"
+        />
+        <kbd class="text-[10px] px-2 py-0.5 rounded bg-white/10 text-slate-400">ESC</kbd>
+      </div>
+      <div class="max-h-72 overflow-y-auto divide-y divide-slate-800/50">
+        <template x-for="item in filtered" :key="item.url">
+          <a
+            :href="item.url"
+            class="flex items-center justify-between px-4 py-2.5 text-xs hover:bg-sky-500/15 transition"
+          >
+            <span class="text-white font-medium" x-text="item.label"></span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300" x-text="item.tag"></span>
+          </a>
+        </template>
+      </div>
+    </div>
+  </div>
+
   <script src="{{ url_for('static', path='/js/app.js') }}?v=2" defer></script>
 </body>
 </html>

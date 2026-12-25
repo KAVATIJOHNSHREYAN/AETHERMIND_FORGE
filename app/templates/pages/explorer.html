@@ -108,17 +108,20 @@
 
     <div x-show="open" x-transition class="border-t border-slate-800/80 divide-y divide-slate-800/50">
       {% for f in files %}
-      <div class="px-5 py-2.5 flex items-center justify-between text-xs hover:bg-white/[0.02]">
+      <a
+        href="/workspaces/{{ workspace.id }}/file?path={{ f.relative_path }}"
+        class="px-5 py-2.5 flex items-center justify-between text-xs hover:bg-sky-500/10 transition"
+      >
         <div class="flex items-center gap-2.5 min-w-0">
           <i data-lucide="file-code" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
-          <span class="text-slate-200 truncate">{{ f.name }}</span>
+          <span class="text-slate-200 hover:text-sky-300 truncate">{{ f.name }}</span>
         </div>
         <div class="flex items-center gap-4 text-slate-400 shrink-0">
           <span class="text-sky-300">{{ f.language }}</span>
           <span>{{ f.line_count }} lines</span>
           <span>{{ "%.1f"|format(f.size_bytes / 1024) }} KB</span>
         </div>
-      </div>
+      </a>
       {% endfor %}
     </div>
   </div>

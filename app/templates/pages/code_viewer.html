@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <div class="flex items-center gap-2 text-xs text-slate-400 mb-1">
+      <a href="/workspaces/{{ workspace.id }}/explorer" class="hover:text-sky-400 transition">&larr; File Explorer</a>
+      <span>/</span>
+      <code class="text-sky-300">{{ rel_path }}</code>
+    </div>
+    <h1 class="text-2xl font-bold text-white tracking-tight">{{ rel_path }}</h1>
+  </div>
+</div>
+
+{% if error %}
+<div class="mb-5 px-4 py-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm">{{ error }}</div>
+{% endif %}
+{% if success %}
+<div class="mb-5 px-4 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">{{ success }}</div>
+{% endif %}
+
+{% if file_findings %}
+<div class="glass-panel rounded-2xl p-4 mb-5 space-y-2">
+  <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-300">Inline Security Annotations ({{ file_findings | length }})</h2>
+  {% for f in file_findings %}
+  <div class="text-xs text-slate-200 bg-navy-950/70 border border-slate-800 rounded-xl px-3 py-2">
+    <strong class="text-rose-300">Line {{ f.line_number }} [{{ f.severity }}]:</strong> {{ f.title }} — {{ f.remediation }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div x-data="{ editing: false }" class="glass-panel rounded-2xl p-5">
+  <div class="flex items-center justify-between mb-4">
+    <span class="text-xs text-slate-400">{{ line_count }} lines • Branch: <strong class="text-sky-300">{{ workspace.active_branch }}</strong></span>
+    <button
+      type="button"
+      @click="editing = !editing"
+      class="px-3.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition"
+    >
+      <span x-text="editing ? 'Cancel Edit' : 'Edit & Push to GitHub'"></span>
+    </button>
+  </div>
+
+  <!-- Read-Only Syntax View -->
+  <pre x-show="!editing" class="rounded-xl bg-navy-950/90 border border-slate-800 p-4 text-xs font-mono text-slate-200 overflow-x-auto leading-relaxed"><code>{{ content }}</code></pre>
+
+  <!-- Permitted Edit & Push Form -->
+  <form x-show="editing" method="post" action="/workspaces/{{ workspace.id }}/file/commit" class="space-y-4">
+    <input type="hidden" name="rel_path" value="{{ rel_path }}" />
+    <textarea
+      name="new_content"
+      rows="20"
+      class="w-full rounded-xl bg-navy-950/90 border border-slate-700 p-4 text-xs font-mono text-slate-200 focus:outline-none focus:border-sky-400 leading-relaxed"
+    >{{ content }}</textarea>
+
+    <div class="flex flex-col sm:flex-row gap-3">
+      <input
+        type="text"
+        name="commit_message"
+        required
+        value="chore: update {{ rel_path }} via Aethermind Forge"
+        class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white"
+      />
+    </div>
+
+    <label class="flex items-center gap-2 text-xs text-amber-300 cursor-pointer">
+      <input type="checkbox" name="confirm_push" value="yes" required class="rounded border-slate-600" />
+      <span>I explicitly permit Aethermind Forge to commit and push this change to GitHub (<code>{{ workspace.active_branch }}</code>).</span>
+    </label>
+
+    <button
+      type="submit"
+      class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition neon-glow"
+    >
+      Commit & Push to GitHub
+    </button>
+  </form>
+</div>
+{% endblock %}

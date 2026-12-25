@@ -77,3 +77,33 @@ class PRReviewService:
             .order_by(PRReviewReport.created_at.desc())
         )
         return list(self.db.scalars(stmt).all())
+
+    def fetch_open_github_prs(self, repo_full_name: str, token: str | None = None) -> list[dict]:
+        """Fetch open Pull Requests from GitHub API for live PR review."""
+        import httpx
+
+        headers = {"Accept": "application/vnd.github+json"}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        try:
+            with httpx.Client(timeout=10.0) as client:
+                resp = client.get(
+                    f"https://api.github.com/repos/{repo_full_name}/pulls",
+                    params={"state": "open", "per_page": 10},
+                    headers=headers,
+                )
+            if resp.status_code != 200:
+                return []
+            return [
+                {
+                    "number": pr["number"],
+                    "title": pr["title"],
+                    "author": pr["user"]["login"],
+                    "head": pr["head"]["ref"],
+                    "base": pr["base"]["ref"],
+                    "html_url": pr["html_url"],
+                }
+                for pr in resp.json()
+            ]
+        except Exception:
+            return []

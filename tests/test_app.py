@@ -1196,3 +1196,15 @@ def test_github_oauth_state_token_and_callback_validation():
     )
     assert resp.status_code == 303
     assert "/repositories?error=" in resp.headers["location"]
+
+
+def test_pdf_export_and_command_palette():
+    from app.utils.pdf_export import build_simple_pdf
+
+    pdf = build_simple_pdf("Aethermind Report", "Line 1\nLine 2")
+    assert pdf.startswith(b"%PDF-1.4")
+    assert b"Aethermind Report" in pdf
+
+    res = client.get("/")
+    assert res.status_code == 200
+    assert "Jump to any page or module" in res.text

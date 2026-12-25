@@ -677,6 +677,14 @@ def export_workspace_docs(
     if not doc:
         return RedirectResponse(url=f"/workspaces/{workspace_id}/docs", status_code=status.HTTP_303_SEE_OTHER)
 
+    if fmt == "pdf":
+        from app.utils.pdf_export import build_simple_pdf
+        pdf_bytes = build_simple_pdf(f"{doc.title} v{doc.version_number}", doc.content_markdown)
+        return Response(
+            content=pdf_bytes,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="README-v{doc.version_number}.pdf"'},
+        )
     if fmt == "html":
         return Response(
             content=doc_svc.export_html(doc),
@@ -1292,6 +1300,10 @@ def export_enterprise_report(
     rep = svc.get_report(report_id, ws.id)
     if not rep:
         return RedirectResponse(url=f"/workspaces/{workspace_id}/reports", status_code=status.HTTP_303_SEE_OTHER)
+    if fmt == "pdf":
+        from app.utils.pdf_export import build_simple_pdf
+        pdf_bytes = build_simple_pdf(f"{rep.title} v{rep.version_number}", rep.content_markdown)
+        return Response(content=pdf_bytes, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="report-v{rep.version_number}.pdf"'})
     if fmt == "html":
         return Response(content=svc.export_html(rep), media_type="text/html", headers={"Content-Disposition": f'attachment; filename="report-v{rep.version_number}.html"'})
     if fmt == "json":
@@ -1343,3 +1355,128 @@ def ask_workspace_copilot(
     if question.strip():
         CopilotService(db).ask_copilot(current_user.id, ws, question)
     return RedirectResponse(url=f"/workspaces/{workspace_id}/copilot", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/workspaces/{workspace_id}/file", response_class=HTMLResponse)
+def workspace_code_viewer(
+    request: Request,
+    workspace_id: int,
+    path: str,
+    success: str | None = None,
+    error: str | None = None,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Interactive code viewer with inline security findings and permitted GitHub push."""
+    from pathlib import Path
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    root = Path(ws.local_path).resolve()
+    target = (root / path).resolve()
+    if not str(target).startswith(str(root)) or not target.is_file():
+        return RedirectResponse(url=f"/workspaces/{workspace_id}/explorer", status_code=status.HTTP_303_SEE_OTHER)
+
+    content = target.read_text(encoding="utf-8", errors="ignore")
+    sec_hist = SecurityIntelService(db).list_history(ws.id)
+    file_findings = (
+        [f for f in SecurityIntelService(db).list_findings(sec_hist[0].id) if f.file_path == path]
+        if sec_hist
+        else []
+    )
+    settings = get_settings()
+    return templates.TemplateResponse(
+        request=request,
+        name="pages/code_viewer.html",
+        context={
+            "request": request,
+            "app_name": settings.APP_NAME,
+            "app_version": settings.APP_VERSION,
+            "environment": settings.ENVIRONMENT,
+            "active_page": "workspaces",
+            "page_title": f"Code — {path}",
+            "current_user": current_user,
+            "workspace": ws,
+            "rel_path": path,
+            "content": content,
+            "line_count": len(content.splitlines()),
+            "file_findings": file_findings,
+            "success": success,
+            "error": error,
+        },
+    )
+
+
+@router.post("/workspaces/{workspace_id}/file/commit")
+def commit_and_push_workspace_file(
+    workspace_id: int,
+    rel_path: str = Form(...),
+    new_content: str = Form(...),
+    commit_message: str = Form(...),
+    confirm_push: str = Form(""),
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Commit and push a user-edited file to GitHub ONLY when explicitly permitted."""
+    from pathlib import Path
+    import subprocess
+    from urllib.parse import quote
+    from app.core.security import decrypt_token
+
+    ws = WorkspaceRepository(db).get_by_id(workspace_id, current_user.id)
+    if not ws:
+        return RedirectResponse(url="/workspaces?error=Workspace not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    if confirm_push != "yes":
+        return RedirectResponse(
+            url=f"/workspaces/{workspace_id}/file?path={quote(rel_path)}&error=Permission checkbox is required to push to GitHub.",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    root = Path(ws.local_path).resolve()
+    target = (root / rel_path).resolve()
+    if not str(target).startswith(str(root)) or not target.is_file():
+        return RedirectResponse(url=f"/workspaces/{workspace_id}/explorer", status_code=status.HTTP_303_SEE_OTHER)
+
+    target.write_text(new_content, encoding="utf-8")
+    subprocess.run(["git", "add", rel_path], cwd=str(root), check=False, capture_output=True)
+    commit_res = subprocess.run(
+        ["git", "commit", "-m", commit_message.strip() or f"chore: update {rel_path}"],
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if commit_res.returncode != 0:
+        return RedirectResponse(
+            url=f"/workspaces/{workspace_id}/file?path={quote(rel_path)}&error={quote('No changes to commit or git commit failed.')}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    # Push using encrypted GitHub token if available
+    repo = db.get(Repository, ws.repository_id)
+    push_target = "origin"
+    if repo and current_user.github_token_encrypted:
+        token = decrypt_token(current_user.github_token_encrypted)
+        if token and repo.html_url and repo.html_url.startswith("https://"):
+            base = repo.html_url if repo.html_url.endswith(".git") else f"{repo.html_url}.git"
+            push_target = base.replace("https://", f"https://x-access-token:{token}@", 1)
+
+    push_res = subprocess.run(
+        ["git", "push", push_target, ws.active_branch],
+        cwd=str(root),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if push_res.returncode != 0:
+        return RedirectResponse(
+            url=f"/workspaces/{workspace_id}/file?path={quote(rel_path)}&error={quote('Committed locally, but push to GitHub failed (check write permissions).')}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    return RedirectResponse(
+        url=f"/workspaces/{workspace_id}/file?path={quote(rel_path)}&success={quote(f'Committed and pushed {rel_path} to GitHub ({ws.active_branch})!')}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
