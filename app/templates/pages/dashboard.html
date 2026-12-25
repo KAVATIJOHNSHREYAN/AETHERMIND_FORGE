@@ -1,31 +1,158 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
   <div>
     <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Command Dashboard</h1>
-    <p class="text-sm text-slate-400 mt-1">Real-time engineering intelligence across connected repositories.</p>
+    <p class="text-sm text-slate-400 mt-1">Real-time engineering intelligence, active workspaces, and platform controls.</p>
   </div>
-  <button
-    type="button"
-    hx-get="/api/v1/partials/hero-stats"
-    hx-target="#dashboard-stats"
-    hx-swap="innerHTML"
-    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-sm font-medium text-slate-200 transition"
-  >
-    <i data-lucide="refresh-cw" class="w-4 h-4 text-sky-400"></i>
-    <span>Sync Metrics</span>
-  </button>
+  <div class="flex flex-wrap items-center gap-2.5">
+    <a href="/repositories" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition neon-glow">
+      <i data-lucide="folder-git-2" class="w-4 h-4"></i>
+      <span>Repositories</span>
+    </a>
+    <a href="/settings" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-slate-200 font-semibold text-xs transition">
+      <i data-lucide="settings" class="w-4 h-4 text-sky-400"></i>
+      <span>Settings</span>
+    </a>
+  </div>
 </div>
 
-<div id="dashboard-stats" class="mb-8">
-  {% include "partials/hero_stats.html" %}
+<!-- Live Real-Time KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+  <div class="glass-panel rounded-2xl p-5 flex items-start justify-between">
+    <div>
+      <div class="text-xs text-slate-400">Connected Repositories</div>
+      <div class="text-3xl font-extrabold text-white mt-2">{{ repo_count }}</div>
+      <div class="text-[11px] text-sky-400 mt-1">
+        {% if github_connected %}@{{ current_user.github_username }} synced{% else %}Import or connect GitHub{% endif %}
+      </div>
+    </div>
+    <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-400/25 flex items-center justify-center text-sky-400">
+      <i data-lucide="folder-git-2" class="w-5 h-5"></i>
+    </div>
+  </div>
+
+  <div class="glass-panel rounded-2xl p-5 flex items-start justify-between">
+    <div>
+      <div class="text-xs text-slate-400">Active Workspaces</div>
+      <div class="text-3xl font-extrabold text-white mt-2">{{ workspace_count }}</div>
+      <div class="text-[11px] text-emerald-400 mt-1">Isolated Git clones</div>
+    </div>
+    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-400/25 flex items-center justify-center text-emerald-400">
+      <i data-lucide="hard-drive" class="w-5 h-5"></i>
+    </div>
+  </div>
+
+  <div class="glass-panel rounded-2xl p-5 flex items-start justify-between">
+    <div>
+      <div class="text-xs text-slate-400">Total Files Indexed</div>
+      <div class="text-3xl font-extrabold text-white mt-2">{{ files_indexed }}</div>
+      <div class="text-[11px] text-indigo-300 mt-1">Static AST & Security ready</div>
+    </div>
+    <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-400/25 flex items-center justify-center text-indigo-400">
+      <i data-lucide="file-code-2" class="w-5 h-5"></i>
+    </div>
+  </div>
+
+  <div class="glass-panel rounded-2xl p-5 flex items-start justify-between">
+    <div>
+      <div class="text-xs text-slate-400">Avg Engineering Score</div>
+      <div class="text-3xl font-extrabold mt-2 {{ 'text-emerald-400' if avg_score and avg_score >= 80 else 'text-sky-400' if avg_score and avg_score >= 60 else 'text-amber-400' if avg_score else 'text-slate-400' }}">
+        {{ avg_score if avg_score is not none else '—' }}
+      </div>
+      <div class="text-[11px] text-slate-400 mt-1">9-Pillar deterministic mean</div>
+    </div>
+    <div class="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-400/25 flex items-center justify-center text-sky-400">
+      <i data-lucide="gauge" class="w-5 h-5"></i>
+    </div>
+  </div>
 </div>
 
-<div class="glass-panel rounded-2xl p-6">
-  <h2 class="text-lg font-semibold text-white mb-2">System Readiness</h2>
-  <p class="text-sm text-slate-400">
-    FastAPI, Jinja2, HTMX, Alpine.js, Tailwind CSS, and SQLAlchemy + Alembic are active and ready for Phase 2 GitHub ingestion.
-  </p>
+<!-- Active Workspaces Quick-Launch -->
+<div class="glass-panel rounded-2xl p-6 mb-6">
+  <div class="flex items-center justify-between mb-4">
+    <div>
+      <h2 class="text-base font-semibold text-white">Active Workspaces Quick-Launch</h2>
+      <p class="text-xs text-slate-400 mt-0.5">Jump directly into Health Scores, Architecture Diagrams, Security, or AI Copilot.</p>
+    </div>
+    <a href="/workspaces" class="text-xs text-sky-400 hover:underline font-medium">View all →</a>
+  </div>
+
+  {% if workspace_cards %}
+  <div class="space-y-3">
+    {% for item in workspace_cards %}
+    <div class="rounded-xl bg-navy-950/70 border border-slate-800/80 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2.5">
+          <span class="text-sm font-bold text-white truncate">{{ item.repo.full_name }}</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">{{ item.ws.active_branch }}</span>
+          {% if item.snapshot %}
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30">Score: {{ item.snapshot.overall_score }}</span>
+          {% endif %}
+        </div>
+        <div class="text-xs text-slate-400 mt-1 truncate">{{ item.ws.latest_commit_message or 'Workspace ready for analysis' }}</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <a href="/workspaces/{{ item.ws.id }}/health" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold transition">Health</a>
+        <a href="/workspaces/{{ item.ws.id }}/architecture" class="px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 text-xs font-semibold transition">Architecture</a>
+        <a href="/workspaces/{{ item.ws.id }}/security" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold transition">Security</a>
+        <a href="/workspaces/{{ item.ws.id }}/copilot" class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-semibold transition">AI Copilot</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="rounded-xl border border-dashed border-slate-800 p-8 text-center">
+    <p class="text-sm text-slate-300">No cloned workspaces yet.</p>
+    <p class="text-xs text-slate-400 mt-1">Connect GitHub on Repositories or import any public repo URL to begin.</p>
+    <a href="/repositories" class="inline-block mt-4 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition">Go to Repositories</a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Platform Controls & System Status -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <!-- Quick Platform Controls -->
+  <div class="glass-panel rounded-2xl p-6">
+    <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
+      <i data-lucide="sliders" class="w-4 h-4 text-sky-400"></i>
+      <span>Quick Platform Controls</span>
+    </h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+      <a href="/ai-studio" class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 hover:border-sky-400/40 text-slate-200 font-medium transition">AI Studio & Offline Model</a>
+      <a href="/plugins" class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 hover:border-sky-400/40 text-slate-200 font-medium transition">Plugin Marketplace</a>
+      <a href="/security-center" class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 hover:border-sky-400/40 text-slate-200 font-medium transition">Security & API Keys</a>
+      <a href="/analytics" class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 hover:border-sky-400/40 text-slate-200 font-medium transition">DORA Analytics</a>
+      <a href="/settings" class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 hover:border-sky-400/40 text-slate-200 font-medium transition">Webhooks & Theme</a>
+      <a href="/faq" class="p-3 rounded-xl bg-navy-950/70 border border-slate-800 hover:border-sky-400/40 text-sky-300 font-medium transition">FAQ & 3D Guide</a>
+    </div>
+  </div>
+
+  <!-- Live System Status -->
+  <div class="glass-panel rounded-2xl p-6 space-y-2.5 text-xs">
+    <h2 class="text-base font-semibold text-white mb-3 flex items-center gap-2">
+      <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
+      <span>Live System Status</span>
+    </h2>
+    <div class="flex items-center justify-between py-1.5 border-b border-slate-800/70">
+      <span class="text-slate-400">Runtime Environment</span>
+      <span class="font-semibold text-emerald-400 capitalize">{{ environment }}</span>
+    </div>
+    <div class="flex items-center justify-between py-1.5 border-b border-slate-800/70">
+      <span class="text-slate-400">Database Engine</span>
+      <span class="font-semibold text-sky-300">{{ db_engine }} (Connected)</span>
+    </div>
+    <div class="flex items-center justify-between py-1.5 border-b border-slate-800/70">
+      <span class="text-slate-400">Offline AI Core & AETHER-BOT</span>
+      <span class="font-semibold text-emerald-400">Active (Zero API Key)</span>
+    </div>
+    <div class="flex items-center justify-between py-1.5">
+      <span class="text-slate-400">GitHub Integration</span>
+      <span class="font-semibold {{ 'text-emerald-400' if github_connected else 'text-amber-400' }}">
+        {{ 'Connected (@' + current_user.github_username + ')' if github_connected else 'Not Connected' }}
+      </span>
+    </div>
+  </div>
 </div>
 {% endblock %}

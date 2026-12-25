@@ -58,15 +58,66 @@ def landing_page(
 def dashboard_page(
     request: Request,
     current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
 ) -> HTMLResponse:
-    """Render the engineering intelligence dashboard (protected)."""
+    """Render the live executive Command Dashboard with real user metrics and controls."""
+    from sqlalchemy import func, select
+    from app.models.health_snapshot import EngineeringHealthSnapshot
+    from app.models.indexed_file import IndexedFile
+    from app.models.repository import Repository
+    from app.models.workspace import Workspace
+    from app.services.health_score_service import HealthScoreService
+
+    settings = get_settings()
+    repo_count = db.scalar(
+        select(func.count(Repository.id)).where(Repository.user_id == current_user.id)
+    ) or 0
+    ws_rows = db.execute(
+        select(Workspace, Repository)
+        .join(Repository, Workspace.repository_id == Repository.id)
+        .where(Workspace.user_id == current_user.id)
+        .order_by(Workspace.updated_at.desc())
+        .limit(6)
+    ).all()
+    workspace_count = db.scalar(
+        select(func.count(Workspace.id)).where(Workspace.user_id == current_user.id)
+    ) or 0
+    files_indexed = db.scalar(
+        select(func.count(IndexedFile.id))
+        .join(Workspace, IndexedFile.workspace_id == Workspace.id)
+        .where(Workspace.user_id == current_user.id)
+    ) or 0
+
+    health_svc = HealthScoreService(db)
+    workspace_cards = []
+    scores = []
+    for ws, repo in ws_rows:
+        hist = health_svc.list_history(ws.id)
+        latest = hist[0] if hist else None
+        if latest:
+            scores.append(latest.overall_score)
+        workspace_cards.append({"ws": ws, "repo": repo, "snapshot": latest})
+
+    avg_score = round(sum(scores) / len(scores), 1) if scores else None
+    db_engine = "PostgreSQL" if settings.DATABASE_URL.startswith(("postgres://", "postgresql://")) else "SQLite"
+
     ctx = _base_context(
         request,
         active_page="dashboard",
         page_title="Command Dashboard",
         current_user=current_user,
     )
-    ctx["metrics"] = get_hero_metrics()
+    ctx.update(
+        {
+            "repo_count": repo_count,
+            "workspace_count": workspace_count,
+            "files_indexed": files_indexed,
+            "avg_score": avg_score,
+            "workspace_cards": workspace_cards,
+            "db_engine": db_engine,
+            "github_connected": bool(current_user.github_username),
+        }
+    )
     return templates.TemplateResponse(request=request, name="pages/dashboard.html", context=ctx)
 
 
