@@ -9,7 +9,13 @@ from app.models.repository import Repository
 from app.models.workspace import Workspace
 from app.repositories.analysis_repository import AnalysisRepository
 from app.repositories.file_index_repository import FileIndexRepository
+from app.services.architecture_service import ArchitectureService
+from app.services.scanner_service import ScannerService
 from app.services.security_intel_service import SecurityIntelService
+from app.services.static_analysis_service import StaticAnalysisService
+from app.utils.logger import get_logger
+
+logger = get_logger(__name__)
 
 
 class HealthScoreService:
@@ -23,15 +29,40 @@ class HealthScoreService:
 
     def compute_snapshot(self, workspace: Workspace) -> EngineeringHealthSnapshot:
         files = self.index_repo.list_for_workspace(workspace.id, limit=2000)
+        if not files:
+            try:
+                ScannerService(self.db).scan_workspace(workspace)
+                files = self.index_repo.list_for_workspace(workspace.id, limit=2000)
+            except Exception as exc:
+                logger.warning("Auto-scan before health score failed for workspace %s: %s", workspace.id, exc)
+
         filenames = {f.name.lower() for f in files}
         paths = [f.relative_path.lower() for f in files]
 
         arch = self.db.scalar(
             select(ArchitectureReport).where(ArchitectureReport.workspace_id == workspace.id)
         )
+        if not arch and files:
+            try:
+                arch = ArchitectureService(self.db).discover_architecture(workspace)
+            except Exception as exc:
+                logger.warning("Auto-architecture discovery failed for workspace %s: %s", workspace.id, exc)
+
         analysis = self.analysis_repo.get_report_by_workspace(workspace.id)
+        if not analysis and files:
+            try:
+                analysis = StaticAnalysisService(self.db).analyze_workspace(workspace)
+            except Exception as exc:
+                logger.warning("Auto-static analysis failed for workspace %s: %s", workspace.id, exc)
+
         sec_history = self.sec_svc.list_history(workspace.id)
         latest_sec = sec_history[0] if sec_history else None
+        if not latest_sec and files:
+            try:
+                latest_sec = self.sec_svc.scan_workspace(workspace)
+            except Exception as exc:
+                logger.warning("Auto-security scan failed for workspace %s: %s", workspace.id, exc)
+
         has_docs = bool(
             self.db.scalar(
                 select(DocumentationVersion.id).where(DocumentationVersion.workspace_id == workspace.id)
@@ -50,9 +81,12 @@ class HealthScoreService:
         # 2. Maintainability & 3. Complexity
         if analysis:
             maint_score = round(analysis.maintainability_index, 1)
-            comp_score = round(max(0.0, min(100.0, 100.0 - max(0.0, analysis.avg_complexity - 2.0) * 8.0)), 1)
+            comp_score = round(
+                max(10.0, min(100.0, 100.0 - max(0.0, analysis.avg_complexity - 3.0) * 4.5)),
+                1,
+            )
             maint_exp = f"Maintainability Index {analysis.maintainability_index}/100 across {analysis.files_analyzed} files."
-            comp_exp = f"Average cyclomatic complexity is {analysis.avg_complexity}."
+            comp_exp = f"Average cyclomatic complexity is {analysis.avg_complexity} across {analysis.files_analyzed} analyzed files."
         else:
             maint_score = 60.0
             comp_score = 60.0
@@ -90,11 +124,27 @@ class HealthScoreService:
 
         # 9. Configuration
         cfg_signals = sum(
-            1 for name in (".env.example", "dockerfile", "docker-compose.yml", "requirements.txt", "pyproject.toml", "package.json")
+            1
+            for name in (
+                ".env.example",
+                ".gitignore",
+                "dockerfile",
+                "docker-compose.yml",
+                "render.yaml",
+                "requirements.txt",
+                "pyproject.toml",
+                "package.json",
+                "tsconfig.json",
+                "vite.config.js",
+                "vite.config.ts",
+                "next.config.js",
+                "next.config.mjs",
+                "index.html",
+            )
             if name in filenames
         )
-        cfg_score = round(min(100.0, 40.0 + cfg_signals * 15.0), 1)
-        cfg_exp = f"{cfg_signals} configuration/manifest files detected."
+        cfg_score = round(min(100.0, 25.0 + cfg_signals * 15.0), 1)
+        cfg_exp = f"{cfg_signals} real configuration/manifest files detected in repository."
 
         overall = round(
             (arch_score + maint_score + comp_score + doc_score + dep_score + sec_score + org_score + test_score + cfg_score) / 9.0,
