@@ -44,27 +44,8 @@
   <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-center">
     <!-- 3D Robotic Avatar Showcase -->
     <div class="flex flex-col items-center justify-center text-center">
-      <div class="aether-bot-float w-24 h-24 rounded-3xl bg-gradient-to-br from-slate-900 via-navy-950 to-indigo-950 border border-sky-400/50 shadow-[0_0_30px_rgba(56,189,248,0.35)] flex items-center justify-center mb-3">
-        <svg viewBox="0 0 64 64" class="w-16 h-16">
-          <defs>
-            <linearGradient id="faqBotArmor" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#38bdf8"/>
-              <stop offset="50%" stop-color="#818cf8"/>
-              <stop offset="100%" stop-color="#34d399"/>
-            </linearGradient>
-          </defs>
-          <line x1="32" y1="6" x2="32" y2="13" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
-          <circle cx="32" cy="5" r="2.8" fill="#34d399"/>
-          <rect x="13" y="13" width="38" height="26" rx="10" fill="#0f172a" stroke="url(#faqBotArmor)" stroke-width="2.5"/>
-          <rect x="19" y="19" width="26" height="13" rx="5.5" fill="#020617" stroke="#38bdf8" stroke-width="1.2"/>
-          <g class="aether-bot-eyes">
-            <ellipse cx="26.5" cy="25.5" rx="3.2" ry="3.5" fill="#38bdf8"/>
-            <ellipse cx="37.5" cy="25.5" rx="3.2" ry="3.5" fill="#38bdf8"/>
-          </g>
-          <path d="M20 43 C20 39, 44 39, 44 43 L49 58 L15 58 Z" fill="#1e293b" stroke="url(#faqBotArmor)" stroke-width="2.2"/>
-          <circle cx="32" cy="50" r="4" fill="#38bdf8"/>
-          <circle cx="32" cy="50" r="2" fill="#ffffff"/>
-        </svg>
+      <div class="aether-bot-float w-28 h-28 rounded-3xl bg-navy-950 border-2 border-sky-400/60 shadow-[0_0_32px_rgba(56,189,248,0.4)] overflow-hidden mb-3">
+        <img src="{{ url_for('static', path='/img/aether-bot.jpg') }}" alt="AETHER-BOT" class="w-full h-full object-cover" />
       </div>
       <div class="text-sm font-bold text-white tracking-wide">AETHER-BOT</div>
       <div class="text-[11px] text-emerald-400 font-mono">100% Offline • No API Key</div>

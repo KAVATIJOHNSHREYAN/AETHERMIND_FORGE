@@ -116,26 +116,8 @@
     <div
       class="px-4 py-3 border-b border-sky-400/20 bg-gradient-to-r from-sky-500/15 via-indigo-500/10 to-transparent flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div
-          class="w-10 h-10 rounded-xl bg-navy-950/90 border border-sky-400/40 flex items-center justify-center relative overflow-hidden">
-          <svg viewBox="0 0 64 64" class="w-8 h-8">
-            <defs>
-              <linearGradient id="miniHead" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#38bdf8" />
-                <stop offset="100%" stop-color="#6366f1" />
-              </linearGradient>
-            </defs>
-            <rect x="14" y="14" width="36" height="28" rx="10" fill="#0f172a" stroke="url(#miniHead)"
-              stroke-width="2.5" />
-            <rect x="20" y="21" width="24" height="12" rx="5" fill="#020617" stroke="#38bdf8" stroke-width="1" />
-            <g class="aether-bot-eyes">
-              <circle cx="27" cy="27" r="3" fill="#38bdf8" />
-              <circle cx="37" cy="27" r="3" fill="#38bdf8" />
-            </g>
-            <path d="M22 46 C22 42, 42 42, 42 46 L46 56 L18 56 Z" fill="#1e293b" stroke="url(#miniHead)"
-              stroke-width="2" />
-            <circle cx="32" cy="50" r="3" fill="#34d399" />
-          </svg>
+        <div class="w-10 h-10 rounded-xl bg-navy-950/90 border border-sky-400/50 overflow-hidden shrink-0 shadow-[0_0_12px_rgba(56,189,248,0.4)]">
+          <img src="{{ url_for('static', path='/img/aether-bot.jpg') }}" alt="AETHER-BOT" class="w-full h-full object-cover" />
         </div>
         <div>
           <div class="text-xs font-bold text-white tracking-wider flex items-center gap-1.5">
@@ -212,34 +194,9 @@
     <!-- Glowing Orbital Ring -->
     <span
       class="aether-bot-orbit absolute inset-0 rounded-full border-2 border-sky-400/50 shadow-[0_0_20px_rgba(56,189,248,0.45)] pointer-events-none"></span>
-    <!-- 3D Floating Robot Body -->
-    <span
-      class="aether-bot-float relative w-14 h-14 rounded-2xl bg-gradient-to-br from-slate-900 via-navy-950 to-indigo-950 border border-sky-400/60 shadow-[0_0_24px_rgba(56,189,248,0.4)] flex items-center justify-center group-hover:scale-110 transition-transform">
-      <svg viewBox="0 0 64 64" class="w-11 h-11 drop-shadow-[0_0_8px_rgba(56,189,248,0.7)]">
-        <defs>
-          <linearGradient id="botArmor" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#38bdf8" />
-            <stop offset="50%" stop-color="#818cf8" />
-            <stop offset="100%" stop-color="#34d399" />
-          </linearGradient>
-        </defs>
-        <!-- Antenna -->
-        <line x1="32" y1="6" x2="32" y2="13" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" />
-        <circle cx="32" cy="5" r="2.8" fill="#34d399" />
-        <!-- 3D Helmet Head -->
-        <rect x="13" y="13" width="38" height="26" rx="10" fill="#0f172a" stroke="url(#botArmor)" stroke-width="2.5" />
-        <!-- Glowing Visor -->
-        <rect x="19" y="19" width="26" height="13" rx="5.5" fill="#020617" stroke="#38bdf8" stroke-width="1.2" />
-        <g class="aether-bot-eyes">
-          <ellipse cx="26.5" cy="25.5" rx="3.2" ry="3.5" fill="#38bdf8" />
-          <ellipse cx="37.5" cy="25.5" rx="3.2" ry="3.5" fill="#38bdf8" />
-        </g>
-        <!-- Robotic Torso + Arc Reactor Core -->
-        <path d="M20 43 C20 39, 44 39, 44 43 L49 58 L15 58 Z" fill="#1e293b" stroke="url(#botArmor)"
-          stroke-width="2.2" />
-        <circle cx="32" cy="50" r="4" fill="#38bdf8" opacity="0.9" />
-        <circle cx="32" cy="50" r="2" fill="#ffffff" />
-      </svg>
+    <!-- 3D Floating Robot Avatar -->
+    <span class="aether-bot-float relative w-14 h-14 rounded-2xl bg-navy-950 border-2 border-sky-400/70 shadow-[0_0_26px_rgba(56,189,248,0.5)] overflow-hidden flex items-center justify-center group-hover:scale-110 transition-transform">
+      <img src="{{ url_for('static', path='/img/aether-bot.jpg') }}" alt="AETHER-BOT" class="w-full h-full object-cover" />
     </span>
     <span
       class="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-slate-950 animate-pulse"></span>
