@@ -162,3 +162,20 @@ html.light .theme-icon-sun {
 html.light .theme-icon-moon {
   display: inline-block !important;
 }
+
+
+/* Keep dark glassmorphism styling when browser autofills login/register inputs */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #0b1224 inset !important;
+  -webkit-text-fill-color: #f8fafc !important;
+  caret-color: #38bdf8 !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+html.light-theme input:-webkit-autofill,
+html.light-theme input:-webkit-autofill:hover,
+html.light-theme input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #0f172a !important;
+}

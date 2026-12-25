@@ -37,7 +37,8 @@ class AuthService:
         )
 
     def authenticate_user(self, data: UserLoginSchema) -> User:
-        user = self.repo.get_by_email(data.email)
+        identifier = data.email.strip()
+        user = self.repo.get_by_email(identifier) or self.repo.get_by_username(identifier)
         if not user or not verify_password(data.password, user.hashed_password):
             raise AuthError("Invalid email or password.")
         if not user.is_active:
