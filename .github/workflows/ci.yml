@@ -25,9 +25,10 @@ jobs:
 
       - name: Run Alembic migrations & Pytest suite
         env:
+          PYTHONPATH: .
           DATABASE_URL: sqlite:///./ci_test.db
           ENVIRONMENT: testing
           DEBUG: "false"
         run: |
           alembic upgrade head
-          pytest tests/test_app.py -q
+          python -m pytest tests/test_app.py -q
