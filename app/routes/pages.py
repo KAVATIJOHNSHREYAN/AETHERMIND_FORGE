@@ -187,12 +187,24 @@ def settings_page(
     request: Request,
     current_user: User = Depends(require_authenticated_user),
 ) -> HTMLResponse:
-    """Render platform configuration and environment status (protected)."""
+    """Render platform configuration, account preferences, webhook setup, and diagnostics (protected)."""
+    settings = get_settings()
+    db_engine = "PostgreSQL" if settings.DATABASE_URL.startswith(("postgres://", "postgresql://")) else "SQLite"
+    base_url = str(request.base_url).rstrip("/")
     ctx = _base_context(
         request,
         active_page="settings",
         page_title="Settings",
         current_user=current_user,
+    )
+    ctx.update(
+        {
+            "db_engine": db_engine,
+            "cookie_secure": settings.COOKIE_SECURE,
+            "github_oauth_configured": bool(settings.GITHUB_CLIENT_ID and settings.GITHUB_CLIENT_SECRET),
+            "webhook_url": f"{base_url}/api/v1/webhooks/github",
+            "token_expire_minutes": settings.ACCESS_TOKEN_EXPIRE_MINUTES,
+        }
     )
     return templates.TemplateResponse(request=request, name="pages/settings.html", context=ctx)
 
@@ -410,19 +422,23 @@ def public_shared_report(
 
     workspace_id = decode_share_token(token)
     if not workspace_id:
+        ctx = _base_context(request, active_page="home", page_title="Invalid Share Link")
+        ctx["invalid"] = True
         return templates.TemplateResponse(
             request=request,
             name="pages/public_report.html",
-            context=_base_context(request, active_page="home", page_title="Invalid Share Link", invalid=True),
+            context=ctx,
             status_code=status.HTTP_404_NOT_FOUND,
         )
 
     ws = db.get(Workspace, workspace_id)
     if not ws:
+        ctx = _base_context(request, active_page="home", page_title="Report Not Found")
+        ctx["invalid"] = True
         return templates.TemplateResponse(
             request=request,
             name="pages/public_report.html",
-            context=_base_context(request, active_page="home", page_title="Report Not Found", invalid=True),
+            context=ctx,
             status_code=status.HTTP_404_NOT_FOUND,
         )
 
@@ -438,12 +454,16 @@ def public_shared_report(
         request,
         active_page="home",
         page_title=f"Engineering Report — {repo.full_name if repo else ws.id}",
-        invalid=False,
-        workspace=ws,
-        repo=repo,
-        snapshot=snapshot,
-        arch=arch,
-        explanations=explanations,
-        recommendations=recommendations,
+    )
+    ctx.update(
+        {
+            "invalid": False,
+            "workspace": ws,
+            "repo": repo,
+            "snapshot": snapshot,
+            "arch": arch,
+            "explanations": explanations,
+            "recommendations": recommendations,
+        }
     )
     return templates.TemplateResponse(request=request, name="pages/public_report.html", context=ctx)
