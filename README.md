@@ -50,12 +50,14 @@ Modern software teams juggle dozens of disconnected tools to understand code qua
 ### 4. Engineering Health Score & Executive Analytics
 - **9-Pillar Deterministic Scoring**: Evaluates **Architecture, Maintainability, Complexity, Documentation, Dependencies, Security, Organization, Testing, and Configuration** (0–100 each) with transparent explanations and prioritized recommendations (see [DETAILS.md](./DETAILS.md)).
 - **Interactive Visualizations**: Live **Chart.js 9-Pillar Radar Chart** and **Historical Score Trend Line Graph**.
-- **Public Shareable Reports (`/share/{token}`)**: Generate 30-day signed, read-only engineering health & architecture report links for resumes, portfolios, or client reviews.
+- **Public Shareable Reports (`/share/{token}`) & Live SVG Score Badges (`/api/v1/badge/{workspace_id}.svg`)**: Generate 30-day signed read-only report links and live dynamic SVG badges for resumes, portfolios, or GitHub READMEs.
 - **DORA Analytics & Multi-Repo Comparison**: Side-by-side repository health comparison and JSON/Markdown/HTML/PDF report exports.
 
 ### 5. AI Engineering Suite (Online + Offline)
 - **AI Engineering Copilot (Live SSE Streaming)**: Token-by-token streaming responses grounded in your repository's actual files, architecture, and security findings.
 - **Multi-AI Provider Studio + Built-In Offline Model**: Configure OpenAI, OpenRouter, Anthropic, Ollama, or use **`Aethermind-Offline`** with zero internet or API key required.
+- **3D Holographic Offline Guide Assistant (`AETHER-BOT`)**: Floating 3D animated robotic assistant available on every page — 100% offline with zero API keys — answering onboarding, troubleshooting, and verification questions with clickable quick-action links.
+- **Searchable FAQ & Verification Center (`/faq`)**: Dedicated FAQ hub with an embedded 3D AETHER-BOT console and 15+ honest, searchable technical FAQs.
 - **AI Documentation & README Generator**: Generates versioned documentation with live preview and PDF/Markdown/HTML export.
 - **AI Refactoring Planner, Software Architect & PR Diff Reviewer**: Generates prioritized refactoring roadmaps, system evolution plans, and pull request code reviews.
 
@@ -115,7 +117,7 @@ AETHERMIND FORGE/
 │   ├── static/              # Custom CSS (Dark/Light glassmorphism), JS, SVG favicon
 │   ├── templates/           # Reusable Jinja2 layouts, partials, and 30+ dashboard pages
 │   └── utils/               # Structured logging and PDF export utilities
-├── tests/                   # Automated end-to-end & unit test suite (26 tests)
+├── tests/                   # Automated end-to-end & unit test suite (28 tests)
 ├── .github/workflows/ci.yml # Automated GitHub Actions CI pipeline
 ├── Dockerfile               # Production Docker image
 ├── docker-compose.yml       # Multi-container local/production stack
@@ -161,7 +163,7 @@ docker compose up --build
 ## Running Tests
 
 ```bash
-pytest tests/test_app.py -q
+python -m pytest tests/test_app.py -q
 ```
 
 ---
