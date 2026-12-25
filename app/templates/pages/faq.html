@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <div>
+    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/30 text-sky-300 text-xs font-medium mb-2">
+      <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+      Verification & Onboarding Center
+    </span>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">FAQ & Offline 3D Assistant</h1>
+    <p class="text-sm text-slate-400 mt-1">Verify how Aethermind Forge works, how scores are calculated, and ask AETHER-BOT any question — 100% offline, zero API key required.</p>
+  </div>
+  <a href="/demo" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-sky-400 text-slate-950 font-bold text-xs transition neon-glow">
+    <i data-lucide="play" class="w-4 h-4"></i>
+    <span>Try Live Demo</span>
+  </a>
+</div>
+
+<!-- Embedded Interactive 3D AETHER-BOT Console -->
+<div
+  x-data="{
+    question: '',
+    thinking: false,
+    reply: null,
+    async askBot(qText) {
+      const q = (qText || this.question).trim();
+      if (!q) return;
+      this.question = q;
+      this.thinking = true;
+      try {
+        const res = await fetch('/api/v1/guide/ask', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q })
+        });
+        this.reply = await res.json();
+      } finally {
+        this.thinking = false;
+      }
+    }
+  }"
+  class="glass-panel rounded-3xl p-6 mb-8 border border-sky-400/30 relative overflow-hidden"
+>
+  <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 items-center">
+    <!-- 3D Robotic Avatar Showcase -->
+    <div class="flex flex-col items-center justify-center text-center">
+      <div class="aether-bot-float w-24 h-24 rounded-3xl bg-gradient-to-br from-slate-900 via-navy-950 to-indigo-950 border border-sky-400/50 shadow-[0_0_30px_rgba(56,189,248,0.35)] flex items-center justify-center mb-3">
+        <svg viewBox="0 0 64 64" class="w-16 h-16">
+          <defs>
+            <linearGradient id="faqBotArmor" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="50%" stop-color="#818cf8"/>
+              <stop offset="100%" stop-color="#34d399"/>
+            </linearGradient>
+          </defs>
+          <line x1="32" y1="6" x2="32" y2="13" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="32" cy="5" r="2.8" fill="#34d399"/>
+          <rect x="13" y="13" width="38" height="26" rx="10" fill="#0f172a" stroke="url(#faqBotArmor)" stroke-width="2.5"/>
+          <rect x="19" y="19" width="26" height="13" rx="5.5" fill="#020617" stroke="#38bdf8" stroke-width="1.2"/>
+          <g class="aether-bot-eyes">
+            <ellipse cx="26.5" cy="25.5" rx="3.2" ry="3.5" fill="#38bdf8"/>
+            <ellipse cx="37.5" cy="25.5" rx="3.2" ry="3.5" fill="#38bdf8"/>
+          </g>
+          <path d="M20 43 C20 39, 44 39, 44 43 L49 58 L15 58 Z" fill="#1e293b" stroke="url(#faqBotArmor)" stroke-width="2.2"/>
+          <circle cx="32" cy="50" r="4" fill="#38bdf8"/>
+          <circle cx="32" cy="50" r="2" fill="#ffffff"/>
+        </svg>
+      </div>
+      <div class="text-sm font-bold text-white tracking-wide">AETHER-BOT</div>
+      <div class="text-[11px] text-emerald-400 font-mono">100% Offline • No API Key</div>
+    </div>
+
+    <!-- Interactive Ask Bar & Reply -->
+    <div class="lg:col-span-3 space-y-3">
+      <h2 class="text-base font-semibold text-white">Ask AETHER-BOT Anything (Technical, Skeptical, or Onboarding)</h2>
+      <form @submit.prevent="askBot()" class="flex flex-col sm:flex-row gap-2">
+        <input
+          x-model="question"
+          type="text"
+          placeholder="e.g., Is this real or dummy? How do I run locally? Why is my score 40?"
+          class="flex-1 px-4 py-2.5 rounded-xl bg-navy-950/80 border border-slate-700/80 focus:border-sky-400 text-sm text-white placeholder-slate-500 focus:outline-none"
+        />
+        <button type="submit" :disabled="thinking" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition neon-glow shrink-0">
+          <span x-text="thinking ? 'Scanning...' : 'Ask AETHER-BOT'"></span>
+        </button>
+      </form>
+
+      <div x-show="reply" x-transition style="display: none;" class="rounded-2xl bg-navy-950/80 border border-sky-400/30 p-4 space-y-2 text-xs">
+        <div class="flex items-center justify-between text-[10px] uppercase tracking-wider text-sky-400 font-semibold">
+          <span x-text="reply?.category"></span>
+          <span x-text="reply?.confidence ? ('Confidence: ' + Math.round(reply.confidence * 100) + '%') : ''" class="text-emerald-400"></span>
+        </div>
+        <div class="text-sm text-slate-200 whitespace-pre-line leading-relaxed" x-text="reply?.answer"></div>
+        <div class="flex flex-wrap gap-2 pt-1">
+          <template x-for="act in (reply?.actions || [])" :key="act.url">
+            <a :href="act.url" class="px-3 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition" x-text="act.label + ' →'"></a>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Searchable FAQ Accordion -->
+<div x-data="{ search: '', openId: '{{ faqs[0].id if faqs else '' }}' }" class="space-y-4">
+  <div class="glass-panel rounded-2xl p-3 flex items-center gap-3">
+    <i data-lucide="search" class="w-4 h-4 text-sky-400 ml-1"></i>
+    <input
+      x-model="search"
+      type="text"
+      placeholder="Filter FAQs (e.g. GitHub, score, offline, Render, fake, security, plugins)..."
+      class="flex-1 bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
+    />
+  </div>
+
+  <div class="space-y-3">
+    {% for faq in faqs %}
+    <div
+      x-show="!search || {{ (faq.question + ' ' + faq.answer + ' ' + faq.category)|lower|tojson }}.includes(search.toLowerCase())"
+      class="glass-panel rounded-2xl overflow-hidden border border-slate-800/80 hover:border-sky-400/30 transition"
+    >
+      <button
+        type="button"
+        @click="openId = (openId === '{{ faq.id }}' ? '' : '{{ faq.id }}')"
+        class="w-full px-5 py-4 flex items-center justify-between gap-4 text-left"
+      >
+        <div class="flex items-center gap-3">
+          <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 text-[10px] font-semibold uppercase shrink-0">{{ faq.category }}</span>
+          <span class="text-sm font-semibold text-white">{{ faq.question }}</span>
+        </div>
+        <span class="text-sky-400 text-xs font-bold shrink-0" x-text="openId === '{{ faq.id }}' ? '−' : '+'"></span>
+      </button>
+      <div x-show="openId === '{{ faq.id }}'" x-transition style="display: none;" class="px-5 pb-5 pt-1 border-t border-slate-800/60 space-y-3">
+        <p class="text-sm text-slate-300 whitespace-pre-line leading-relaxed">{{ faq.answer }}</p>
+        {% if faq.actions %}
+        <div class="flex flex-wrap gap-2">
+          {% for act in faq.actions %}
+          <a href="{{ act.url }}" class="px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/30 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition">
+            {{ act.label }} →
+          </a>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

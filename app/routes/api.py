@@ -18,6 +18,7 @@ from app.models.user import User
 from app.models.workspace import Workspace
 from app.schemas.health import HealthResponse
 from app.services.copilot_service import CopilotService
+from app.services.guide_assistant_service import GuideAssistantService
 from app.services.health_score_service import HealthScoreService
 from app.services.platform_service import get_hero_metrics
 from app.services.scanner_service import ScannerService
@@ -187,3 +188,14 @@ def workspace_score_badge_svg(workspace_id: int, db: Session = Depends(get_db)):
   </g>
 </svg>"""
     return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache"})
+
+
+@router.post("/guide/ask")
+async def ask_offline_guide(request: Request):
+    """100% Offline, API-key-less AETHER-BOT Guide Assistant endpoint (publicly accessible)."""
+    try:
+        body = await request.json()
+        question = str(body.get("question", "")).strip()
+    except Exception:
+        question = ""
+    return JSONResponse(GuideAssistantService.ask(question))

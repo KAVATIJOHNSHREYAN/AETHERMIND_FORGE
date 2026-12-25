@@ -209,6 +209,24 @@ def settings_page(
     return templates.TemplateResponse(request=request, name="pages/settings.html", context=ctx)
 
 
+@router.get("/faq", response_class=HTMLResponse)
+def faq_page(
+    request: Request,
+    current_user: User | None = Depends(get_current_user_optional),
+) -> HTMLResponse:
+    """Render the searchable FAQ & Offline 3D AETHER-BOT Verification Center."""
+    from app.services.guide_assistant_service import GuideAssistantService
+
+    ctx = _base_context(
+        request,
+        active_page="faq",
+        page_title="FAQ & Guide",
+        current_user=current_user,
+    )
+    ctx["faqs"] = GuideAssistantService.list_faqs()
+    return templates.TemplateResponse(request=request, name="pages/faq.html", context=ctx)
+
+
 @router.get("/repositories/{repo_id}", response_class=HTMLResponse)
 def repository_workspace_page(
     request: Request,

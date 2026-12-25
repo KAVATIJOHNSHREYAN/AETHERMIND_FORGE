@@ -1239,3 +1239,16 @@ def test_demo_mode_webhook_badge_and_security_headers():
         )
         assert wh.status_code == 200
         assert wh.json()["status"] == "pong"
+
+
+def test_faq_page_and_offline_aether_bot():
+    with TestClient(app) as c:
+        faq_res = c.get("/faq")
+        assert faq_res.status_code == 200
+        assert "AETHER-BOT" in faq_res.text
+
+        bot_res = c.post("/api/v1/guide/ask", json={"question": "is this fake or real how do I verify?"})
+        assert bot_res.status_code == 200
+        data = bot_res.json()
+        assert data["category"] == "Setup & Verification"
+        assert "pytest" in data["answer"]

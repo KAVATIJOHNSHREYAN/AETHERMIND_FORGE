@@ -104,7 +104,9 @@
         { label: 'Integration Hub', url: '/integrations', tag: 'Integrations' },
         { label: 'Admin Console', url: '/admin', tag: 'Governance' },
         { label: 'Performance & Readiness', url: '/performance', tag: 'Ops' },
-        { label: 'User Profile', url: '/profile', tag: 'Account' }
+        { label: 'User Profile', url: '/profile', tag: 'Account' },
+        { label: 'Settings', url: '/settings', tag: 'Account' },
+        { label: 'FAQ & 3D Guide Assistant', url: '/faq', tag: 'Help' }
       ],
       get filtered() {
         const q = this.query.trim().toLowerCase();
@@ -146,6 +148,7 @@
     </div>
   </div>
 
+  {% include "components/aether_bot.html" %}
   <script src="{{ url_for('static', path='/js/app.js') }}?v=2" defer></script>
 </body>
 </html>
