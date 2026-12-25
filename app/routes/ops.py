@@ -118,7 +118,9 @@ def plugins_page(
     db: Session = Depends(get_db),
 ):
     settings = get_settings()
-    plugins = PluginService(db).list_plugins()
+    svc = PluginService(db)
+    plugins = svc.list_plugins()
+    suggested_plugins = svc.list_suggested_plugins()
     return templates.TemplateResponse(
         request=request,
         name="pages/plugins.html",
@@ -131,6 +133,7 @@ def plugins_page(
             "page_title": "Plugin Marketplace",
             "current_user": current_user,
             "plugins": plugins,
+            "suggested_plugins": suggested_plugins,
             "success": success,
         },
     )

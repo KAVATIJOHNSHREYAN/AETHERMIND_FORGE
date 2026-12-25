@@ -2,33 +2,73 @@
 {% block content %}
 <div class="mb-6">
   <h1 class="text-2xl sm:text-3xl font-bold text-white">Plugin Marketplace & Extension SDK</h1>
-  <p class="text-sm text-slate-400 mt-1">Install, enable, disable, and configure isolated platform extensions.</p>
+  <p class="text-sm text-slate-400 mt-1">Install curated extensions with one click or register custom plugins.</p>
 </div>
 {% if success %}<div class="mb-4 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">{{ success }}</div>{% endif %}
-<form method="post" action="/plugins/install" class="glass-panel rounded-2xl p-4 flex flex-wrap gap-3 mb-6">
-  <input type="text" name="name" required placeholder="Plugin name" class="px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
+
+<!-- Custom Plugin Install -->
+<form method="post" action="/plugins/install" class="glass-panel rounded-2xl p-4 flex flex-wrap gap-3 mb-8">
+  <input type="text" name="name" required placeholder="Custom plugin name" class="px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
   <input type="text" name="version" value="1.0.0" class="w-24 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
   <input type="text" name="description" placeholder="Description" class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
   <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs">Install Plugin</button>
 </form>
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-  {% for p in plugins %}
-  <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-3">
-    <div>
-      <div class="flex items-center justify-between">
-        <span class="font-semibold text-white">{{ p.name }}</span>
-        <span class="text-xs text-sky-300">v{{ p.version }}</span>
+
+<!-- Suggested / Recommended Plugins -->
+<div class="mb-8">
+  <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-3">Recommended Plugins</h2>
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for s in suggested_plugins %}
+    <div class="glass-panel glass-panel-hover rounded-2xl p-5 flex flex-col justify-between gap-3">
+      <div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-semibold text-white">{{ s.name }}</span>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">{{ s.category }}</span>
+        </div>
+        <div class="text-[11px] text-sky-300 mt-0.5">v{{ s.version }}</div>
+        <p class="text-xs text-slate-400 mt-2">{{ s.description }}</p>
       </div>
-      <p class="text-xs text-slate-400 mt-1">{{ p.description or 'Extension module' }}</p>
+      {% if s.installed %}
+      <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+        <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Installed
+      </span>
+      {% else %}
+      <form method="post" action="/plugins/install">
+        <input type="hidden" name="name" value="{{ s.name }}" />
+        <input type="hidden" name="version" value="{{ s.version }}" />
+        <input type="hidden" name="description" value="{{ s.description }}" />
+        <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition">
+          + Install
+        </button>
+      </form>
+      {% endif %}
     </div>
-    <form method="post" action="/plugins/{{ p.id }}/toggle">
-      <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold {{ 'bg-emerald-500/20 text-emerald-300' if p.enabled else 'bg-slate-700 text-slate-300' }}">
-        {{ 'Enabled' if p.enabled else 'Disabled' }}
-      </button>
-    </form>
+    {% endfor %}
   </div>
-  {% else %}
-  <p class="text-sm text-slate-400">No plugins installed yet.</p>
-  {% endfor %}
+</div>
+
+<!-- Installed Plugins -->
+<div>
+  <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-400 mb-3">Installed Plugins ({{ plugins | length }})</h2>
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for p in plugins %}
+    <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-3">
+      <div>
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-white">{{ p.name }}</span>
+          <span class="text-xs text-sky-300">v{{ p.version }}</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-1">{{ p.description or 'Extension module' }}</p>
+      </div>
+      <form method="post" action="/plugins/{{ p.id }}/toggle">
+        <button type="submit" class="px-3 py-1.5 rounded-xl text-xs font-semibold {{ 'bg-emerald-500/20 text-emerald-300' if p.enabled else 'bg-slate-700 text-slate-300' }}">
+          {{ 'Enabled' if p.enabled else 'Disabled' }}
+        </button>
+      </form>
+    </div>
+    {% else %}
+    <p class="text-sm text-slate-400">No plugins installed yet. Pick one from Recommended Plugins above!</p>
+    {% endfor %}
+  </div>
 </div>
 {% endblock %}
