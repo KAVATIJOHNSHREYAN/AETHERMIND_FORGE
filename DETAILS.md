@@ -171,18 +171,32 @@ flowchart LR
 
 ```mermaid
 sequenceDiagram
-    participant U as User Browser
-    participant A as Aethermind Forge
-    participant G as GitHub OAuth & API
+    box rgba(2, 132, 199, 0.25) Client
+        participant U as User Browser
+    end
+    box rgba(79, 70, 229, 0.25) Backend
+        participant A as Aethermind Forge
+    end
+    box rgba(5, 150, 105, 0.25) External Provider
+        participant G as GitHub OAuth & API
+    end
 
-    U->>A: Click "Connect GitHub"
-    A->>A: Create signed JWT state token (bound to user_id)
-    A->>U: Redirect to github.com/login/oauth/authorize
-    U->>G: Authorize App
-    G->>A: Callback /auth/github/callback?code=...&state=...
-    A->>A: Verify signed state token
-    A->>G: Exchange code for access_token
-    A->>A: Encrypt access_token with Fernet & store in DB
-    A->>G: Fetch /user/repos
-    A->>U: Redirect to /repositories with synced cards
+    rect rgba(56, 189, 248, 0.12)
+        U->>A: Click "Connect GitHub"
+        A->>A: Create signed JWT state token (bound to user_id)
+        A->>U: Redirect to github.com/login/oauth/authorize
+        U->>G: Authorize App
+    end
+
+    rect rgba(190, 18, 60, 0.14)
+        G->>A: Callback /auth/github/callback?code=...&state=...
+        A->>A: Verify signed state token
+        A->>G: Exchange code for access_token
+        A->>A: Encrypt access_token with Fernet & store in DB
+    end
+
+    rect rgba(16, 185, 129, 0.14)
+        A->>G: Fetch /user/repos
+        A->>U: Redirect to /repositories with synced cards
+    end
 ```
