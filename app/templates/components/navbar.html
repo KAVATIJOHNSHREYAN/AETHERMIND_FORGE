@@ -42,6 +42,18 @@
 
     <!-- Right Status & CTA -->
     <div class="flex items-center gap-3">
+      <!-- Theme Toggle (Dark / Light) -->
+      <button
+        type="button"
+        onclick="window.toggleAethermindTheme()"
+        class="inline-flex items-center justify-center w-9 h-9 rounded-xl text-slate-300 hover:text-sky-400 hover:bg-sky-500/10 transition"
+        title="Toggle Dark / Light Theme"
+        aria-label="Toggle Dark / Light Theme"
+      >
+        <i data-lucide="sun" class="w-4 h-4 theme-icon-sun"></i>
+        <i data-lucide="moon" class="w-4 h-4 theme-icon-moon hidden"></i>
+      </button>
+
       <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
         {{ environment | capitalize }}

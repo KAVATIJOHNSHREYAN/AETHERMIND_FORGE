@@ -36,6 +36,17 @@
 
   <!-- Custom Styles -->
   <link rel="stylesheet" href="{{ url_for('static', path='/css/custom.css') }}" />
+
+  <!-- Apply saved theme before paint to prevent flash -->
+  <script>
+    (function () {
+      const saved = localStorage.getItem("aethermind_theme") || "dark";
+      if (saved === "light") {
+        document.documentElement.classList.remove("dark");
+        document.documentElement.classList.add("light");
+      }
+    })();
+  </script>
 </head>
 <body
   x-data="{ sidebarOpen: true, mobileMenuOpen: false }"

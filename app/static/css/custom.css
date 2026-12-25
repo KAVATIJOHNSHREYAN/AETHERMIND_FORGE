@@ -54,3 +54,111 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(56, 189, 248, 0.45);
 }
+
+/* ==========================================================================
+   Light Theme — Frosted Glassmorphism (html.light)
+   ========================================================================== */
+html.light body {
+  background-color: #f1f5f9;
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 85% 20%, rgba(99, 102, 241, 0.10) 0%, transparent 45%);
+  color: #0f172a;
+}
+
+html.light .glass-panel {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
+}
+
+html.light .glass-panel-hover:hover {
+  border-color: rgba(14, 165, 233, 0.5);
+  box-shadow: 0 12px 32px rgba(14, 165, 233, 0.14);
+}
+
+html.light .text-white {
+  color: #0f172a !important;
+}
+
+html.light .text-slate-200 {
+  color: #1e293b !important;
+}
+
+html.light .text-slate-300 {
+  color: #334155 !important;
+}
+
+html.light .text-slate-400 {
+  color: #475569 !important;
+}
+
+html.light .text-sky-300,
+html.light .text-sky-400 {
+  color: #0284c7 !important;
+}
+
+html.light .text-indigo-300,
+html.light .text-indigo-400 {
+  color: #4f46e5 !important;
+}
+
+html.light .text-emerald-300,
+html.light .text-emerald-400 {
+  color: #059669 !important;
+}
+
+html.light .text-amber-300,
+html.light .text-amber-400 {
+  color: #d97706 !important;
+}
+
+html.light .text-rose-300,
+html.light .text-rose-400 {
+  color: #e11d48 !important;
+}
+
+/* Keep dark text on solid bright sky CTA buttons */
+html.light .bg-sky-500,
+html.light .bg-sky-500 .text-slate-950 {
+  color: #ffffff !important;
+}
+
+html.light .bg-navy-950,
+html.light .bg-navy-950\/70,
+html.light .bg-navy-950\/80,
+html.light .bg-navy-950\/90,
+html.light .bg-navy-950\/40 {
+  background-color: rgba(241, 245, 249, 0.9) !important;
+}
+
+html.light .border-slate-800,
+html.light .border-slate-800\/80,
+html.light .border-slate-800\/70,
+html.light .border-slate-800\/60,
+html.light .border-slate-700,
+html.light .border-slate-700\/80 {
+  border-color: rgba(203, 213, 225, 0.85) !important;
+}
+
+html.light .divide-slate-800\/50 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(226, 232, 240, 0.9) !important;
+}
+
+html.light input,
+html.light textarea,
+html.light select {
+  color: #0f172a !important;
+}
+
+html.light ::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+
+/* Toggle icon visibility */
+html.light .theme-icon-sun {
+  display: none;
+}
+html.light .theme-icon-moon {
+  display: inline-block !important;
+}
