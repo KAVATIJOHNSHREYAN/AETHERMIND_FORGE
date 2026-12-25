@@ -102,3 +102,31 @@ def decrypt_token(encrypted_token: str) -> str | None:
         return _get_fernet().decrypt(encrypted_token.encode("utf-8")).decode("utf-8")
     except InvalidToken:
         return None
+
+
+def create_share_token(workspace_id: int) -> str:
+    """Create a 30-day signed JWT token for read-only public engineering report sharing."""
+    settings = get_settings()
+    expire = datetime.now(timezone.utc) + timedelta(days=30)
+    payload = {
+        "wid": workspace_id,
+        "purpose": "public_report",
+        "exp": expire,
+    }
+    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
+def decode_share_token(token: str) -> int | None:
+    """Validate a public report share token and return workspace_id, or None."""
+    settings = get_settings()
+    try:
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[settings.JWT_ALGORITHM],
+        )
+        if payload.get("purpose") != "public_report":
+            return None
+        return int(payload["wid"])
+    except (JWTError, KeyError, TypeError, ValueError):
+        return None

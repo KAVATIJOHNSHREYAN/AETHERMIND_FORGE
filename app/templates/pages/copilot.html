@@ -1,21 +1,88 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="mb-6">
-  <h1 class="text-2xl sm:text-3xl font-bold text-white">AI Engineering Copilot</h1>
-  <p class="text-xs text-slate-400 mt-1">{{ repo.full_name if repo else workspace.id }}</p>
+<div class="mb-6 flex items-center justify-between gap-4">
+  <div>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white">AI Engineering Copilot</h1>
+    <p class="text-xs text-slate-400 mt-1">{{ repo.full_name if repo else workspace.id }} — Live Streaming Enabled</p>
+  </div>
+  <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/30 text-emerald-300 text-xs font-medium">
+    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+    SSE Streaming Ready
+  </span>
 </div>
-<form method="post" action="/workspaces/{{ workspace.id }}/copilot/ask" class="glass-panel rounded-2xl p-2 flex gap-2 mb-6">
-  <input type="text" name="question" required placeholder="Ask the Copilot about architecture, scaling, security, or refactoring..." class="flex-1 bg-transparent text-sm text-white px-3 py-2 focus:outline-none" />
-  <button type="submit" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm neon-glow">Ask Copilot</button>
+
+<form id="copilot-form" method="post" action="/workspaces/{{ workspace.id }}/copilot/ask" class="glass-panel rounded-2xl p-2 flex gap-2 mb-6">
+  <input id="copilot-input" type="text" name="question" required placeholder="Ask the Copilot about architecture, scaling, security, or refactoring..." class="flex-1 bg-transparent text-sm text-white px-3 py-2 focus:outline-none" />
+  <button id="copilot-submit" type="submit" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm neon-glow">Ask Copilot</button>
 </form>
-<div class="space-y-4">
+
+<div id="copilot-sessions" class="space-y-4">
   {% for s in sessions %}
   <div class="glass-panel rounded-2xl p-5 space-y-2">
     <div class="text-xs font-semibold text-sky-300">Q: {{ s.question }}</div>
     <div class="text-sm text-slate-200 whitespace-pre-line">{{ s.answer_markdown }}</div>
   </div>
   {% else %}
-  <div class="glass-panel rounded-2xl p-8 text-center text-sm text-slate-400">Ask your first Copilot question above.</div>
+  <div id="copilot-empty" class="glass-panel rounded-2xl p-8 text-center text-sm text-slate-400">Ask your first Copilot question above.</div>
   {% endfor %}
 </div>
+
+<script>
+  document.getElementById("copilot-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = document.getElementById("copilot-input");
+    const btn = document.getElementById("copilot-submit");
+    const container = document.getElementById("copilot-sessions");
+    const emptyEl = document.getElementById("copilot-empty");
+    const question = input.value.trim();
+    if (!question) return;
+
+    if (emptyEl) emptyEl.remove();
+    btn.disabled = true;
+    btn.textContent = "Streaming...";
+
+    const card = document.createElement("div");
+    card.className = "glass-panel rounded-2xl p-5 space-y-2 border border-sky-400/30";
+    const qEl = document.createElement("div");
+    qEl.className = "text-xs font-semibold text-sky-300";
+    qEl.textContent = "Q: " + question;
+    const aEl = document.createElement("div");
+    aEl.className = "text-sm text-slate-200 whitespace-pre-line";
+    aEl.textContent = "";
+    card.appendChild(qEl);
+    card.appendChild(aEl);
+    container.prepend(card);
+    input.value = "";
+
+    try {
+      const formData = new FormData();
+      formData.append("question", question);
+      const res = await fetch("/api/v1/workspaces/{{ workspace.id }}/copilot/stream", {
+        method: "POST",
+        body: formData,
+      });
+      if (!res.ok || !res.body) throw new Error("Stream failed");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) {
+          if (!line.startsWith("data: ")) continue;
+          const payload = JSON.parse(line.slice(6));
+          if (payload.token) aEl.textContent += payload.token;
+        }
+      }
+    } catch (_) {
+      aEl.textContent = "Streaming interrupted — please refresh to view the saved response.";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Ask Copilot";
+    }
+  });
+</script>
 {% endblock %}

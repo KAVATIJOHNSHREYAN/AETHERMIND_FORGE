@@ -17,11 +17,11 @@ if config.config_file_name is not None:
 # add your model's MetaData object here
 # for 'autogenerate' support
 from app.core.config import get_settings
-from app.db.session import Base
+from app.db.session import Base, normalize_database_url
 from app.models import ai_chat, analysis, api_discovery, architect_plan, architecture, db_intel, documentation, health_snapshot, indexed_file, phase16_18, phase19_21, phase22_24, phase25_27, phase28_30, refactoring, repository, security_scan, user, workspace  # noqa: F401
 
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+config.set_main_option("sqlalchemy.url", normalize_database_url(settings.DATABASE_URL))
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,

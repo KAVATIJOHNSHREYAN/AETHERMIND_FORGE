@@ -13,6 +13,15 @@
 
   <div class="flex items-center gap-3">
     {% if snapshot %}
+    <button
+      type="button"
+      id="share-report-btn"
+      onclick="generateShareLink({{ workspace.id }})"
+      class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-xs font-semibold text-sky-300 transition"
+    >
+      <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+      <span>Share Public Report</span>
+    </button>
     <a
       href="/workspaces/{{ workspace.id }}/health/export"
       class="px-4 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-xs font-semibold text-slate-200 transition"
@@ -78,6 +87,32 @@
   </div>
 </div>
 
+<!-- Share Link Banner (hidden until generated) -->
+<div id="share-link-banner" class="hidden mb-6 px-4 py-3 rounded-2xl bg-sky-500/10 border border-sky-400/30 text-sky-200 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+  <div class="flex items-center gap-2 overflow-hidden">
+    <i data-lucide="link" class="w-4 h-4 text-sky-400 shrink-0"></i>
+    <span class="font-medium shrink-0">Public Share Link (30 days):</span>
+    <a id="share-link-url" href="#" target="_blank" class="underline text-sky-300 truncate"></a>
+  </div>
+  <button type="button" onclick="copyShareLink()" class="px-3 py-1 rounded-lg bg-sky-500 text-slate-950 font-semibold shrink-0">Copy URL</button>
+</div>
+
+<!-- Interactive Radar & Historical Trend Charts -->
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
+  <div class="glass-panel rounded-2xl p-5">
+    <h2 class="text-sm font-semibold text-white mb-3">9-Pillar Radar Profile</h2>
+    <div class="relative h-64">
+      <canvas id="healthRadarChart"></canvas>
+    </div>
+  </div>
+  <div class="glass-panel rounded-2xl p-5">
+    <h2 class="text-sm font-semibold text-white mb-3">Historical Score Trend</h2>
+    <div class="relative h-64">
+      <canvas id="healthTrendChart"></canvas>
+    </div>
+  </div>
+</div>
+
 <!-- Explanations & Recommendations -->
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
   <div class="glass-panel rounded-2xl p-5">
@@ -109,5 +144,117 @@
   <h2 class="text-lg font-semibold text-white">No Health Snapshot Yet</h2>
   <p class="text-sm text-slate-400 mt-2">Click "Compute Score" above to evaluate all 9 engineering health pillars.</p>
 </div>
+{% endif %}
+
+{% if snapshot %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+  let _latestShareUrl = "";
+  async function generateShareLink(workspaceId) {
+    const btn = document.getElementById("share-report-btn");
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch(`/api/v1/workspaces/${workspaceId}/share-link`);
+      const data = await res.json();
+      if (data.share_url) {
+        _latestShareUrl = data.share_url;
+        const banner = document.getElementById("share-link-banner");
+        const linkEl = document.getElementById("share-link-url");
+        linkEl.href = data.share_url;
+        linkEl.textContent = data.share_url;
+        banner.classList.remove("hidden");
+        try { await navigator.clipboard.writeText(data.share_url); } catch (_) {}
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+  function copyShareLink() {
+    if (_latestShareUrl) navigator.clipboard.writeText(_latestShareUrl);
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    if (typeof Chart === "undefined") return;
+    const radarCtx = document.getElementById("healthRadarChart");
+    if (radarCtx) {
+      new Chart(radarCtx, {
+        type: "radar",
+        data: {
+          labels: ["Architecture", "Maintainability", "Complexity", "Documentation", "Dependencies", "Security", "Organization", "Testing", "Configuration"],
+          datasets: [{
+            label: "Score",
+            data: [
+              {{ snapshot.architecture_score }},
+              {{ snapshot.maintainability_score }},
+              {{ snapshot.complexity_score }},
+              {{ snapshot.documentation_score }},
+              {{ snapshot.dependency_score }},
+              {{ snapshot.security_score }},
+              {{ snapshot.organization_score }},
+              {{ snapshot.testing_score }},
+              {{ snapshot.config_score }}
+            ],
+            backgroundColor: "rgba(56, 189, 248, 0.18)",
+            borderColor: "rgba(56, 189, 248, 0.9)",
+            pointBackgroundColor: "#38bdf8",
+            borderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0,
+              max: 100,
+              ticks: { stepSize: 25, color: "#94a3b8", backdropColor: "transparent" },
+              grid: { color: "rgba(148, 163, 184, 0.15)" },
+              angleLines: { color: "rgba(148, 163, 184, 0.15)" },
+              pointLabels: { color: "#cbd5e1", font: { size: 11 } }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    const trendCtx = document.getElementById("healthTrendChart");
+    if (trendCtx) {
+      const historyPoints = [
+        {% if history %}
+          {% for h in history|reverse %}
+            { label: "{{ h.created_at.strftime('%m/%d %H:%M') if h.created_at else 'Scan' }}", score: {{ h.overall_score }} },
+          {% endfor %}
+        {% else %}
+          { label: "Current", score: {{ snapshot.overall_score }} }
+        {% endif %}
+      ];
+      new Chart(trendCtx, {
+        type: "line",
+        data: {
+          labels: historyPoints.map(p => p.label),
+          datasets: [{
+            label: "Overall Score",
+            data: historyPoints.map(p => p.score),
+            borderColor: "#34d399",
+            backgroundColor: "rgba(52, 211, 153, 0.12)",
+            fill: true,
+            tension: 0.35,
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: { min: 0, max: 100, grid: { color: "rgba(148, 163, 184, 0.12)" }, ticks: { color: "#94a3b8" } },
+            x: { grid: { display: false }, ticks: { color: "#94a3b8" } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+  });
+</script>
 {% endif %}
 {% endblock %}

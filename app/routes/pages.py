@@ -391,3 +391,59 @@ def initialize_repository_workspace(
         url=f"/repositories/{repo_id}?success=Workspace initialized and indexed.",
         status_code=status.HTTP_303_SEE_OTHER,
     )
+
+
+@router.get("/share/{token}", response_class=HTMLResponse)
+def public_shared_report(
+    token: str,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    """Render a read-only public engineering health & architecture report from a signed share token."""
+    import json
+    from sqlalchemy import select
+    from app.core.security import decode_share_token
+    from app.models.architecture import ArchitectureReport
+    from app.models.repository import Repository
+    from app.models.workspace import Workspace
+    from app.services.health_score_service import HealthScoreService
+
+    workspace_id = decode_share_token(token)
+    if not workspace_id:
+        return templates.TemplateResponse(
+            request=request,
+            name="pages/public_report.html",
+            context=_base_context(request, active_page="home", page_title="Invalid Share Link", invalid=True),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    ws = db.get(Workspace, workspace_id)
+    if not ws:
+        return templates.TemplateResponse(
+            request=request,
+            name="pages/public_report.html",
+            context=_base_context(request, active_page="home", page_title="Report Not Found", invalid=True),
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    repo = db.get(Repository, ws.repository_id)
+    hist = HealthScoreService(db).list_history(ws.id)
+    snapshot = hist[0] if hist else None
+    arch = db.scalar(select(ArchitectureReport).where(ArchitectureReport.workspace_id == ws.id))
+
+    explanations = json.loads(snapshot.explanations_json) if snapshot and snapshot.explanations_json else {}
+    recommendations = json.loads(snapshot.recommendations_json) if snapshot and snapshot.recommendations_json else []
+
+    ctx = _base_context(
+        request,
+        active_page="home",
+        page_title=f"Engineering Report — {repo.full_name if repo else ws.id}",
+        invalid=False,
+        workspace=ws,
+        repo=repo,
+        snapshot=snapshot,
+        arch=arch,
+        explanations=explanations,
+        recommendations=recommendations,
+    )
+    return templates.TemplateResponse(request=request, name="pages/public_report.html", context=ctx)

@@ -1,5 +1,7 @@
 # Aethermind Forge
 
+[![CI — Aethermind Forge](https://github.com/KAVATIJOHNSHREYAN/AETHERMIND_FORGE/actions/workflows/ci.yml/badge.svg)](https://github.com/KAVATIJOHNSHREYAN/AETHERMIND_FORGE/actions/workflows/ci.yml)
+
 **AI Software Engineering Intelligence Platform** — built with Python FastAPI, SQLAlchemy, Alembic, Jinja2, HTMX, Tailwind CSS, Alpine.js, and Mermaid.js.
 
 - **Live Deployment**: [https://aethermind-forge.onrender.com](https://aethermind-forge.onrender.com)
@@ -70,6 +72,19 @@ docker compose up --build
 ```
 
 For cloud deployment on **Render**, this repository includes [render.yaml](./render.yaml) and [Dockerfile](./Dockerfile) for one-click Blueprint deployment.
+
+### Persistent Free Cloud Database (Neon / Supabase PostgreSQL)
+Render's free tier uses ephemeral SQLite storage by default. To make your users, repositories, and scores **100% persistent forever for free**:
+1. Create a free PostgreSQL database at [neon.tech](https://neon.tech) or [supabase.com](https://supabase.com) and copy the connection string (`postgresql://...`).
+2. In **Render Dashboard → `aethermind-forge` → Environment**, replace `DATABASE_URL` with your Neon/Supabase URL and click **Save Changes**.
+3. Aethermind Forge automatically normalizes `postgres://` URLs and runs `alembic upgrade head` on startup.
+
+### GitHub Webhook Auto-Rescan
+To automatically re-scan and recompute Engineering Health Scores on every `git push`:
+1. In your GitHub repo → **Settings → Webhooks → Add webhook**:
+   - **Payload URL**: `https://aethermind-forge.onrender.com/api/v1/webhooks/github`
+   - **Content type**: `application/json`
+   - **Secret** *(optional)*: set `GITHUB_WEBHOOK_SECRET` in Render Environment to match.
 
 ---
 
