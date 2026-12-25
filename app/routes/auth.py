@@ -360,3 +360,106 @@ def github_oauth_disconnect(
         url="/repositories?success=Disconnected GitHub account. Click Connect GitHub to choose another account.",
         status_code=status.HTTP_303_SEE_OTHER,
     )
+
+
+@router.get("/demo")
+@router.post("/demo")
+def try_live_demo(db: Session = Depends(get_db)):
+    """One-click guest demo mode: sign into a pre-loaded analyzed workspace with no registration."""
+    from pathlib import Path
+    from sqlalchemy import select
+    from app.core.security import hash_password
+    from app.models.repository import Repository
+    from app.models.workspace import Workspace
+    from app.services.health_score_service import HealthScoreService
+
+    demo_email = "demo@aethermind.dev"
+    user_repo = UserRepository(db)
+    demo_user = user_repo.get_by_email(demo_email)
+    if not demo_user:
+        demo_user = user_repo.create(
+            email=demo_email,
+            username="demo_recruiter",
+            full_name="Live Demo Reviewer",
+            hashed_password=hash_password("DemoPass123!"),
+            role="member",
+        )
+
+    demo_full_name = "aethermind/demo-fastapi-service"
+    repo = db.scalar(
+        select(Repository).where(
+            Repository.user_id == demo_user.id,
+            Repository.full_name == demo_full_name,
+        )
+    )
+    if not repo:
+        repo = Repository(
+            user_id=demo_user.id,
+            name="demo-fastapi-service",
+            full_name=demo_full_name,
+            owner="aethermind",
+            description="Pre-loaded FastAPI microservice workspace for instant live platform evaluation.",
+            primary_language="Python",
+            default_branch="main",
+            stars_count=128,
+            forks_count=24,
+            open_issues_count=3,
+            html_url="https://github.com/KAVATIJOHNSHREYAN/AETHERMIND_FORGE",
+        )
+        db.add(repo)
+        db.commit()
+        db.refresh(repo)
+
+    demo_dir = Path("workspaces") / "demo_recruiter" / "demo-fastapi-service"
+    if not (demo_dir / "app" / "main.py").exists():
+        (demo_dir / "app").mkdir(parents=True, exist_ok=True)
+        (demo_dir / "tests").mkdir(parents=True, exist_ok=True)
+        (demo_dir / "README.md").write_text(
+            "# Demo FastAPI Service\n\nPre-loaded sample microservice for Aethermind Forge live demo.\n",
+            encoding="utf-8",
+        )
+        (demo_dir / "requirements.txt").write_text("fastapi==0.115.0\nuvicorn==0.32.0\npydantic==2.9.0\n", encoding="utf-8")
+        (demo_dir / "Dockerfile").write_text("FROM python:3.12-slim\nWORKDIR /app\nCOPY . .\nCMD [\"uvicorn\", \"app.main:app\"]\n", encoding="utf-8")
+        (demo_dir / "app" / "main.py").write_text(
+            '"""Demo FastAPI application entrypoint."""\nfrom fastapi import FastAPI\nfrom app.auth import verify_token\n\napp = FastAPI(title="Demo Service")\n\n@app.get("/health")\ndef health() -> dict:\n    """Return service health status."""\n    return {"status": "ok"}\n\n@app.get("/items/{item_id}")\ndef get_item(item_id: int, token: str = "") -> dict:\n    """Return an item after token verification."""\n    if not verify_token(token):\n        return {"error": "unauthorized"}\n    return {"item_id": item_id, "status": "active"}\n',
+            encoding="utf-8",
+        )
+        (demo_dir / "app" / "auth.py").write_text(
+            '"""Authentication helper module."""\n\ndef verify_token(token: str) -> bool:\n    """Validate bearer token length."""\n    return bool(token and len(token) >= 8)\n',
+            encoding="utf-8",
+        )
+        (demo_dir / "tests" / "test_api.py").write_text(
+            '"""Unit tests for Demo FastAPI Service."""\nfrom app.auth import verify_token\n\ndef test_verify_token() -> None:\n    """Verify token validation logic."""\n    assert verify_token("abcdefgh") is True\n    assert verify_token("short") is False\n',
+            encoding="utf-8",
+        )
+
+    ws = db.scalar(
+        select(Workspace).where(
+            Workspace.user_id == demo_user.id,
+            Workspace.repository_id == repo.id,
+        )
+    )
+    if not ws:
+        ws = Workspace(
+            user_id=demo_user.id,
+            repository_id=repo.id,
+            local_path=str(demo_dir.resolve()),
+            active_branch="main",
+            latest_commit_hash="demo1234",
+            latest_commit_message="chore: initialize demo workspace",
+            status="ready",
+        )
+        db.add(ws)
+        db.commit()
+        db.refresh(ws)
+
+    health_svc = HealthScoreService(db)
+    if not health_svc.list_history(ws.id):
+        health_svc.compute_snapshot(ws)
+
+    response = RedirectResponse(
+        url=f"/workspaces/{ws.id}/health?success={quote('Welcome to Live Demo Mode! Explore the 9-Pillar Radar Chart, Architecture, Security, and AI Copilot.')}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+    _set_session_cookie(response, demo_user)
+    return response
