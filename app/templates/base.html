@@ -35,9 +35,9 @@
   <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="{{ url_for('static', path='/css/custom.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', path='/css/custom.css') }}?v=2" />
 
-  <!-- Apply saved theme before paint to prevent flash -->
+  <!-- Apply saved theme before paint & expose toggle globally -->
   <script>
     (function () {
       const saved = localStorage.getItem("aethermind_theme") || "dark";
@@ -46,6 +46,18 @@
         document.documentElement.classList.add("light");
       }
     })();
+
+    window.toggleAethermindTheme = function () {
+      const html = document.documentElement;
+      const isLight = html.classList.toggle("light");
+      if (isLight) {
+        html.classList.remove("dark");
+        localStorage.setItem("aethermind_theme", "light");
+      } else {
+        html.classList.add("dark");
+        localStorage.setItem("aethermind_theme", "dark");
+      }
+    };
   </script>
 </head>
 <body
@@ -70,6 +82,6 @@
   <!-- Footer -->
   {% include "components/footer.html" %}
 
-  <script src="{{ url_for('static', path='/js/app.js') }}" defer></script>
+  <script src="{{ url_for('static', path='/js/app.js') }}?v=2" defer></script>
 </body>
 </html>
