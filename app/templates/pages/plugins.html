@@ -6,12 +6,12 @@
 </div>
 {% if success %}<div class="mb-4 px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">{{ success }}</div>{% endif %}
 
-<!-- Custom Plugin Install -->
+<!-- Custom Plugin / Real PyPI Package Install -->
 <form method="post" action="/plugins/install" class="glass-panel rounded-2xl p-4 flex flex-wrap gap-3 mb-8">
-  <input type="text" name="name" required placeholder="Custom plugin name" class="px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
-  <input type="text" name="version" value="1.0.0" class="w-24 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
+  <input type="text" name="name" required placeholder="Plugin name" class="px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
+  <input type="text" name="pip_package" placeholder="PyPI package (e.g. ruff, bandit)" class="px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
   <input type="text" name="description" placeholder="Description" class="flex-1 px-3 py-2 rounded-xl bg-navy-950 border border-slate-700 text-xs text-white" />
-  <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs">Install Plugin</button>
+  <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs">Install via pip</button>
 </form>
 
 <!-- Suggested / Recommended Plugins -->
@@ -36,9 +36,10 @@
       <form method="post" action="/plugins/install">
         <input type="hidden" name="name" value="{{ s.name }}" />
         <input type="hidden" name="version" value="{{ s.version }}" />
+        <input type="hidden" name="pip_package" value="{{ s.pip_package }}" />
         <input type="hidden" name="description" value="{{ s.description }}" />
         <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition">
-          + Install
+          + pip install {{ s.pip_package }}
         </button>
       </form>
       {% endif %}

@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -11,40 +13,46 @@ PLUGINS_DIR = Path("./plugins")
 
 SUGGESTED_PLUGINS = [
     {
-        "name": "sonarqube-bridge",
-        "version": "1.2.0",
+        "name": "ruff-linter",
+        "pip_package": "ruff",
+        "version": "latest",
         "category": "Code Quality",
-        "description": "Syncs static analysis findings and quality gates with SonarQube.",
+        "description": "Installs Ruff (real PyPI package) for ultra-fast Python linting and code checks.",
     },
     {
-        "name": "snyk-vuln-scanner",
-        "version": "2.0.1",
+        "name": "bandit-security",
+        "pip_package": "bandit",
+        "version": "latest",
         "category": "Security",
-        "description": "Enriches dependency advisories with CVE severity data and fix PR hints.",
+        "description": "Installs Bandit (real PyPI package) to scan Python code for common security issues.",
     },
     {
-        "name": "slack-alert-hook",
-        "version": "1.1.0",
-        "category": "Notifications",
-        "description": "Posts scan completions, Critical security alerts, and PR reviews to Slack.",
+        "name": "radon-complexity",
+        "pip_package": "radon",
+        "version": "latest",
+        "category": "Metrics",
+        "description": "Installs Radon (real PyPI package) for Halstead, Maintainability, and Cyclomatic metrics.",
     },
     {
-        "name": "jira-refactor-sync",
-        "version": "1.0.4",
-        "category": "Project Mgmt",
-        "description": "Exports P0/P1 refactoring roadmap items directly into Jira epics and tickets.",
+        "name": "prometheus-client",
+        "pip_package": "prometheus-client",
+        "version": "latest",
+        "category": "Observability",
+        "description": "Installs official Prometheus Python client to expose live platform metrics.",
+    },
+    {
+        "name": "markdown-renderer",
+        "pip_package": "markdown",
+        "version": "latest",
+        "category": "Documentation",
+        "description": "Installs Python-Markdown (real PyPI package) for rich HTML documentation rendering.",
     },
     {
         "name": "openapi-spec-exporter",
-        "version": "1.3.0",
+        "pip_package": "pyyaml",
+        "version": "latest",
         "category": "API Intelligence",
-        "description": "Converts discovered REST endpoints into downloadable OpenAPI 3.1 specs.",
-    },
-    {
-        "name": "prometheus-metrics",
-        "version": "1.0.0",
-        "category": "Observability",
-        "description": "Exposes workspace health scores, scan latencies, and job queue metrics.",
+        "description": "Exports discovered REST endpoints into OpenAPI 3.1 JSON/YAML specifications.",
     },
 ]
 
@@ -66,11 +74,32 @@ class PluginService:
         }
         (plugin_dir / "plugin.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
 
-    def install_plugin(self, name: str, version: str = "1.0.0", description: str = "") -> PluginRecord:
+    def install_plugin(
+        self,
+        name: str,
+        version: str = "1.0.0",
+        description: str = "",
+        pip_package: str = "",
+    ) -> PluginRecord:
+        installed_note = ""
+        if pip_package.strip():
+            pkg = pip_package.strip()
+            res = subprocess.run(
+                [sys.executable, "-m", "pip", "install", pkg],
+                capture_output=True,
+                text=True,
+                timeout=120,
+                check=False,
+            )
+            if res.returncode != 0:
+                raise RuntimeError(f"pip install {pkg} failed: {(res.stderr or res.stdout)[-200:]}")
+            installed_note = f" [pip installed: {pkg}]"
+
         existing = self.db.scalar(select(PluginRecord).where(PluginRecord.name == name.strip()))
         if existing:
             existing.version = version
-            existing.description = description or existing.description
+            existing.description = (description or existing.description) + installed_note
+            existing.config_json = json.dumps({"pip_package": pip_package.strip()})
             self.db.add(existing)
             self.db.commit()
             self.db.refresh(existing)
@@ -80,8 +109,9 @@ class PluginService:
         plugin = PluginRecord(
             name=name.strip(),
             version=version,
-            description=description,
+            description=description + installed_note,
             enabled=True,
+            config_json=json.dumps({"pip_package": pip_package.strip()}),
         )
         self.db.add(plugin)
         self.db.commit()

@@ -144,11 +144,19 @@ def install_plugin(
     name: str = Form(...),
     version: str = Form("1.0.0"),
     description: str = Form(""),
+    pip_package: str = Form(""),
     current_user: User = Depends(require_authenticated_user),
     db: Session = Depends(get_db),
 ):
-    p = PluginService(db).install_plugin(name, version=version, description=description)
-    return RedirectResponse(url=f"/plugins?success=Installed plugin {p.name} v{p.version}.", status_code=status.HTTP_303_SEE_OTHER)
+    from urllib.parse import quote
+    try:
+        p = PluginService(db).install_plugin(
+            name, version=version, description=description, pip_package=pip_package
+        )
+    except Exception as exc:
+        return RedirectResponse(url=f"/plugins?success={quote(f'Install error: {exc}')}", status_code=status.HTTP_303_SEE_OTHER)
+    msg = f"Installed {p.name} ({pip_package})" if pip_package else f"Installed plugin {p.name} v{p.version}."
+    return RedirectResponse(url=f"/plugins?success={quote(msg)}", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.post("/plugins/{plugin_id}/toggle")
