@@ -1208,3 +1208,34 @@ def test_pdf_export_and_command_palette():
     res = client.get("/")
     assert res.status_code == 200
     assert "Jump to any page or module" in res.text
+
+
+def test_demo_mode_webhook_badge_and_security_headers():
+    with TestClient(app) as c:
+        # 1. Security headers present
+        h = c.get("/api/v1/health")
+        assert h.status_code == 200
+        assert h.headers.get("x-content-type-options") == "nosniff"
+        assert h.headers.get("x-frame-options") == "SAMEORIGIN"
+
+        # 2. One-click Live Demo redirects to analyzed health dashboard
+        demo = c.get("/demo", follow_redirects=False)
+        assert demo.status_code == 303
+        loc = demo.headers.get("location", "")
+        assert "/workspaces/" in loc and "/health" in loc
+
+        # Extract workspace_id and verify live SVG badge
+        ws_id = loc.split("/workspaces/")[1].split("/")[0]
+        badge = c.get(f"/api/v1/badge/{ws_id}.svg")
+        assert badge.status_code == 200
+        assert "image/svg+xml" in badge.headers.get("content-type", "")
+        assert "Aethermind Score" in badge.text
+
+        # 3. GitHub Webhook ping event
+        wh = c.post(
+            "/api/v1/webhooks/github",
+            json={"repository": {"full_name": "aethermind/demo-fastapi-service"}},
+            headers={"X-GitHub-Event": "ping"},
+        )
+        assert wh.status_code == 200
+        assert wh.json()["status"] == "pong"

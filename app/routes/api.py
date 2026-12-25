@@ -154,3 +154,36 @@ async def copilot_stream_sse(
         yield f"data: {json.dumps({'done': True, 'session_id': session_obj.id})}\n\n"
 
     return StreamingResponse(event_generator(), media_type="text/event-stream")
+
+
+@router.get("/badge/{workspace_id}.svg")
+def workspace_score_badge_svg(workspace_id: int, db: Session = Depends(get_db)):
+    """Return a live embeddable SVG Engineering Score badge for GitHub READMEs."""
+    from fastapi.responses import Response
+
+    hist = HealthScoreService(db).list_history(workspace_id)
+    if hist:
+        score = hist[0].overall_score
+        label = f"{score}/100"
+        color = "#10b981" if score >= 80 else "#38bdf8" if score >= 60 else "#f59e0b"
+    else:
+        label = "unscored"
+        color = "#64748b"
+
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="196" height="20" role="img" aria-label="Aethermind Score: {label}">
+  <linearGradient id="s" x2="0" y2="100%">
+    <stop offset="0" stop-color="#bbb" stop-opacity=".1"/>
+    <stop offset="1" stop-opacity=".1"/>
+  </linearGradient>
+  <clipPath id="r"><rect width="196" height="20" rx="3" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="122" height="20" fill="#0f172a"/>
+    <rect x="122" width="74" height="20" fill="{color}"/>
+    <rect width="196" height="20" fill="url(#s)"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11">
+    <text x="61" y="14">Aethermind Score</text>
+    <text x="159" y="14" font-weight="bold">{label}</text>
+  </g>
+</svg>"""
+    return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache"})

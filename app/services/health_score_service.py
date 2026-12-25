@@ -44,7 +44,7 @@ class HealthScoreService:
         )
         if not arch and files:
             try:
-                arch = ArchitectureService(self.db).discover_architecture(workspace)
+                arch = ArchitectureService(self.db).discover(workspace)
             except Exception as exc:
                 logger.warning("Auto-architecture discovery failed for workspace %s: %s", workspace.id, exc)
 

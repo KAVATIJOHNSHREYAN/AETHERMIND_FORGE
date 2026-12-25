@@ -40,6 +40,14 @@ def create_app() -> FastAPI:
             content={"detail": f"Internal Server Error ({type(exc).__name__})"},
         )
 
+    @application.middleware("http")
+    async def security_headers_middleware(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        return response
+
     application.add_middleware(GZipMiddleware, minimum_size=500)
     application.mount("/static", StaticFiles(directory="app/static"), name="static")
     application.include_router(pages.router)
