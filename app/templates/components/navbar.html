@@ -23,9 +23,11 @@
 
       <!-- Brand -->
       <a href="/" class="flex items-center gap-2.5 group">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-500 flex items-center justify-center neon-glow">
-          <i data-lucide="cpu" class="w-4 h-4 text-slate-950"></i>
-        </div>
+        <img
+          src="{{ url_for('static', path='/favicon.svg') }}"
+          alt="{{ app_name }} Logo"
+          class="w-8 h-8 rounded-xl neon-glow"
+        />
         <span class="font-bold tracking-tight text-white group-hover:text-sky-300 transition">
           {{ app_name }}
         </span>
