@@ -1,90 +1,148 @@
-# Aethermind Forge
+# Aethermind Forge v1.0.0
 
 [![CI — Aethermind Forge](https://github.com/KAVATIJOHNSHREYAN/AETHERMIND_FORGE/actions/workflows/ci.yml/badge.svg)](https://github.com/KAVATIJOHNSHREYAN/AETHERMIND_FORGE/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-**AI Software Engineering Intelligence Platform** — built with Python FastAPI, SQLAlchemy, Alembic, Jinja2, HTMX, Tailwind CSS, Alpine.js, and Mermaid.js.
+**Enterprise-Grade AI Software Engineering Intelligence Platform** — built from the ground up across **30 full-stack engineering phases** using **Python FastAPI, SQLAlchemy, Alembic, Jinja2, HTMX, Tailwind CSS, Alpine.js, Chart.js, and Mermaid.js**.
 
-- **Live Deployment**: [https://aethermind-forge.onrender.com](https://aethermind-forge.onrender.com)
-- **Scoring & Pipeline Details**: See [DETAILS.md](./DETAILS.md) for exact formulas and flowcharts.
+- **Live Production App**: [https://aethermind-forge.onrender.com](https://aethermind-forge.onrender.com)
+- **One-Click Live Demo (No Sign-Up)**: [https://aethermind-forge.onrender.com/demo](https://aethermind-forge.onrender.com/demo)
+- **Scoring Formulas & Flowcharts**: [DETAILS.md](./DETAILS.md)
 
 ---
 
-## Architecture Overview
+## What Is Aethermind Forge?
+
+Modern software teams juggle dozens of disconnected tools to understand code quality, architecture, security vulnerabilities, API surfaces, database schemas, and engineering health.
+
+**Aethermind Forge** unifies all of this into a single, self-hostable **GitHub Engineering Intelligence Platform**:
+1. **Connect** any GitHub account via OAuth (or import any public repository URL directly).
+2. **Clone & Index** repositories into isolated server-side workspaces without modifying source code.
+3. **Analyze** every file for static complexity, architecture patterns, security risks, API endpoints, and database models.
+4. **Score & Visualize** repository maturity using a deterministic **9-Pillar Engineering Health Score**, interactive **Chart.js Radar & Trend graphs**, and **Mermaid.js Architecture & ER Diagrams**.
+5. **Reason with AI** using a repository-grounded **AI Engineering Copilot (with live SSE streaming)**, **Offline Local Model**, **PR Diff Reviewer**, **Refactoring Planner**, and **Versioned Documentation / PDF Generator**.
+
+---
+
+## Point-Wise Feature Breakdown
+
+### 1. Authentication, Security & GitHub Integration
+- **Secure User Accounts**: Bcrypt password hashing (72-byte safe), HTTP-only JWT session cookies, role-based access control (RBAC), and protected routes.
+- **GitHub OAuth & Account Switching**: Host-safe signed JWT OAuth `state` tokens, Fernet-encrypted GitHub access tokens at rest, multi-account disconnect/switch support, and public repository URL import.
+- **One-Click Live Demo Mode (`/demo`)**: Instant guest reviewer experience with a pre-loaded, fully analyzed FastAPI microservice workspace — zero registration required.
+- **GitHub Webhook Auto-Rescan (`/api/v1/webhooks/github`)**: Optional HMAC-SHA256 signature verification that automatically pulls, re-scans, and recomputes Health Scores on every `git push`.
+
+### 2. Managed Workspaces & Project Indexing
+- **Isolated Git Workspaces**: Clones repositories into isolated server directories, tracks branch/commit metadata, prevents duplicate clones, and cleans up safely.
+- **High-Performance File Scanner**: Indexes folder hierarchies, file metadata, language distributions, and line counts while excluding `.git`, `node_modules`, `__pycache__`, `.venv`, and build artifacts.
+- **Interactive Code Browser**: Inspect files directly in the workspace and optionally commit/push edits back to GitHub with explicit user confirmation.
+
+### 3. Static Analysis, Architecture & Security Intelligence
+- **Static Code Analysis Engine**: Calculates cyclomatic complexity, maintainability index, function/class/method counts, docstring coverage, and code quality issues without executing untrusted code.
+- **Software Architecture Discovery**: Automatically detects architectural patterns (Clean Architecture, MVC, Layered, Microservices, Frontend/Static, Monolithic), flags circular dependencies, and renders interactive **Mermaid.js** diagrams.
+- **Security & Dependency Intelligence**: Scans manifests (`requirements.txt`, `pyproject.toml`, `package.json`, `go.mod`, `Cargo.toml`, `pom.xml`, `composer.json`) and source code for hardcoded secrets, insecure patterns, and dependency risks categorized by Critical / High / Medium / Low severity.
+- **API Discovery & Database Intelligence**: Automatically detects REST/GraphQL/WebSocket routes and ORM/SQL models, generating interactive **Entity Relationship Diagrams (ERDs)** and API collections.
+
+### 4. Engineering Health Score & Executive Analytics
+- **9-Pillar Deterministic Scoring**: Evaluates **Architecture, Maintainability, Complexity, Documentation, Dependencies, Security, Organization, Testing, and Configuration** (0–100 each) with transparent explanations and prioritized recommendations (see [DETAILS.md](./DETAILS.md)).
+- **Interactive Visualizations**: Live **Chart.js 9-Pillar Radar Chart** and **Historical Score Trend Line Graph**.
+- **Public Shareable Reports (`/share/{token}`)**: Generate 30-day signed, read-only engineering health & architecture report links for resumes, portfolios, or client reviews.
+- **DORA Analytics & Multi-Repo Comparison**: Side-by-side repository health comparison and JSON/Markdown/HTML/PDF report exports.
+
+### 5. AI Engineering Suite (Online + Offline)
+- **AI Engineering Copilot (Live SSE Streaming)**: Token-by-token streaming responses grounded in your repository's actual files, architecture, and security findings.
+- **Multi-AI Provider Studio + Built-In Offline Model**: Configure OpenAI, OpenRouter, Anthropic, Ollama, or use **`Aethermind-Offline`** with zero internet or API key required.
+- **AI Documentation & README Generator**: Generates versioned documentation with live preview and PDF/Markdown/HTML export.
+- **AI Refactoring Planner, Software Architect & PR Diff Reviewer**: Generates prioritized refactoring roadmaps, system evolution plans, and pull request code reviews.
+
+### 6. Enterprise Operations & Modern UX
+- **Real PyPI Plugin Marketplace**: Install real Python packages via `pip` and manage custom extensions.
+- **Team Collaboration, Background Jobs, Automation & Integration Hub**: Multi-user workspaces, async job queue tracking, visual workflow automation, operations monitoring, and Admin Console with feature flags.
+- **Futuristic Glassmorphism UI**: Dark & Light theme switcher, `Ctrl + K` Command Palette, responsive mobile/desktop layout, custom SVG favicon, live Profile stats & Personal Engineering Notes, and comprehensive Platform Settings.
+
+---
+
+## System Architecture Flowchart
 
 ```mermaid
 flowchart TD
-    User["Developer / Engineering Lead"] --> Web["Aethermind Forge Web App (FastAPI + Jinja2 + Tailwind)"]
-    Web --> OAuth["GitHub OAuth & Repo Sync"]
-    Web --> Clone["Isolated Git Workspaces"]
-    Clone --> Scan["File Scanner & Indexer"]
-    Scan --> Static["Static Code Analysis"]
-    Scan --> Arch["Architecture Discovery (Mermaid)"]
-    Scan --> Sec["Security & Dependency Intelligence"]
-    Scan --> API["API & Database Intelligence (ERD)"]
-    Static & Arch & Sec --> Health["9-Pillar Engineering Health Score"]
-    Health --> AI["AI Copilot, Docs Generator & Refactoring Planner"]
-    AI --> Export["PDF / HTML / Markdown / JSON Reports"]
+    User["Developer / Technical Reviewer"] --> Web["FastAPI + Jinja2 + Tailwind + Alpine.js + HTMX"]
+    Web --> Auth["JWT Auth + GitHub OAuth (Fernet Encrypted)"]
+    Web --> Demo["One-Click Live Demo (/demo)"]
+    Web --> WS["Isolated Git Workspaces"]
+    WS --> Scan["File Scanner & Indexer"]
+    Scan --> Static["Static Code Analyzer"]
+    Scan --> Arch["Architecture Discovery (Mermaid.js)"]
+    Scan --> Sec["Security & Dependency Scanner"]
+    Scan --> APIDB["API Discovery & Database ERD Engine"]
+    Static & Arch & Sec --> Health["9-Pillar Engineering Health Score + Chart.js"]
+    Health --> Share["Public Shareable Reports (/share/token)"]
+    Health --> AI["AI Copilot (SSE), Docs Generator & Refactoring Planner"]
+    AI --> DB[("PostgreSQL / SQLite via SQLAlchemy + Alembic")]
 ```
 
 ---
 
-## Key Capabilities
+## Project Structure
 
-- **Authentication & GitHub OAuth**: Bcrypt password hashing, HTTP-only JWT cookies, Fernet-encrypted GitHub tokens, account switching, and public repo URL import.
-- **Isolated Repository Workspaces**: Clone any repository into an isolated workspace, browse files, inspect code, and optionally commit/push edits to GitHub with explicit permission.
-- **Static Code Analysis & Architecture Discovery**: Cyclomatic complexity, maintainability index, docstring coverage, pattern detection, and interactive Mermaid.js architecture & dependency diagrams.
-- **Security & Dependency Intelligence**: Secret scanning, vulnerability detection, and dependency health across Python, Node.js, Go, Rust, Java, and PHP manifests.
-- **9-Pillar Engineering Health Score**: Deterministic scoring across Architecture, Maintainability, Complexity, Documentation, Dependencies, Security, Organization, Testing, and Configuration (see [DETAILS.md](./DETAILS.md)).
-- **AI Engineering Suite**: Multi-AI Provider Studio (including a built-in **Aethermind-Offline** local model), AI Engineering Assistant, AI Copilot, AI Software Architect, PR Diff Review, and versioned README/PDF Documentation Generator.
-- **Enterprise Modules**: Real PyPI Plugin Marketplace, Team RBAC & Collaboration, Background Job Queue, Automation Workflows, Integration Hub, Operations Monitoring, and Dark/Light Glassmorphism UI with `Ctrl+K` Command Palette.
+```text
+AETHERMIND FORGE/
+├── alembic/                 # Database migrations (18+ versioned migrations)
+├── app/
+│   ├── core/                # Centralized Pydantic config, JWT/Bcrypt/Fernet security, dependencies
+│   ├── db/                  # SQLAlchemy engine, session factory, Postgres URL normalization
+│   ├── models/              # 20+ ORM models (Users, Repos, Workspaces, Analysis, AI, Ops, etc.)
+│   ├── repositories/        # Data access layer
+│   ├── routes/              # FastAPI routers (pages, auth, workspaces, ops, api/webhooks/SSE)
+│   ├── schemas/             # Pydantic validation schemas
+│   ├── services/            # Modular intelligence engines (Scanner, Static, Arch, Security, Health, AI, Plugins)
+│   ├── static/              # Custom CSS (Dark/Light glassmorphism), JS, SVG favicon
+│   ├── templates/           # Reusable Jinja2 layouts, partials, and 30+ dashboard pages
+│   └── utils/               # Structured logging and PDF export utilities
+├── tests/                   # Automated end-to-end & unit test suite (26 tests)
+├── .github/workflows/ci.yml # Automated GitHub Actions CI pipeline
+├── Dockerfile               # Production Docker image
+├── docker-compose.yml       # Multi-container local/production stack
+├── render.yaml              # One-click Render Blueprint configuration
+├── DETAILS.md               # Exact 9-pillar math formulas & sequence/architecture flowcharts
+└── requirements.txt         # Python dependencies
+```
 
 ---
 
-## Quick Start (Local)
+## Quick Start
 
+### 1. Local Execution (Without Docker)
 ```bash
-# 1. Clone the repository
 git clone https://github.com/KAVATIJOHNSHREYAN/AETHERMIND_FORGE.git
 cd AETHERMIND_FORGE
 
-# 2. Create virtual environment & install dependencies
 python -m venv .venv
 .venv\Scripts\activate      # Windows
 # source .venv/bin/activate # macOS / Linux
-pip install -r requirements.txt
 
-# 3. Configure environment variables
+pip install -r requirements.txt
 cp .env.example .env
 
-# 4. Run database migrations & start server
 alembic upgrade head
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app
 ```
+Open **http://localhost:8000** (or **http://localhost:8000/demo** for instant guest access).
 
-Open **http://localhost:8000** in your browser.
-
----
-
-## Quick Start (Docker / Render)
-
+### 2. Docker Execution
 ```bash
 docker compose up --build
 ```
 
-For cloud deployment on **Render**, this repository includes [render.yaml](./render.yaml) and [Dockerfile](./Dockerfile) for one-click Blueprint deployment.
-
-### Persistent Free Cloud Database (Neon / Supabase PostgreSQL)
-Render's free tier uses ephemeral SQLite storage by default. To make your users, repositories, and scores **100% persistent forever for free**:
-1. Create a free PostgreSQL database at [neon.tech](https://neon.tech) or [supabase.com](https://supabase.com) and copy the connection string (`postgresql://...`).
-2. In **Render Dashboard → `aethermind-forge` → Environment**, replace `DATABASE_URL` with your Neon/Supabase URL and click **Save Changes**.
-3. Aethermind Forge automatically normalizes `postgres://` URLs and runs `alembic upgrade head` on startup.
-
-### GitHub Webhook Auto-Rescan
-To automatically re-scan and recompute Engineering Health Scores on every `git push`:
-1. In your GitHub repo → **Settings → Webhooks → Add webhook**:
-   - **Payload URL**: `https://aethermind-forge.onrender.com/api/v1/webhooks/github`
-   - **Content type**: `application/json`
-   - **Secret** *(optional)*: set `GITHUB_WEBHOOK_SECRET` in Render Environment to match.
+### 3. Cloud Deployment on Render (with Free Persistent PostgreSQL)
+1. Deploy via **Render Blueprint** using [render.yaml](./render.yaml) and [Dockerfile](./Dockerfile).
+2. *(Optional for permanent free cloud storage)* Create a free PostgreSQL database on [neon.tech](https://neon.tech) or [supabase.com](https://supabase.com) and set `DATABASE_URL` in Render Environment — Aethermind Forge automatically normalizes `postgres://` URLs and runs `alembic upgrade head` on startup.
+3. *(Optional for GitHub OAuth)* Set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and `GITHUB_REDIRECT_URI` (`https://<your-app>.onrender.com/auth/github/callback`).
+4. *(Optional for Auto-Rescan)* Add `https://<your-app>.onrender.com/api/v1/webhooks/github` under your GitHub repo's **Settings → Webhooks** (`application/json`).
 
 ---
 
@@ -93,3 +151,9 @@ To automatically re-scan and recompute Engineering Health Scores on every `git p
 ```bash
 pytest tests/test_app.py -q
 ```
+
+---
+
+## License
+
+This project is licensed under the **MIT License**.
