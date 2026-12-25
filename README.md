@@ -1,4 +1,4 @@
-# Aethermind Forge v1.0.0
+# Aethermind Forge
 
 [![CI — Aethermind Forge](https://github.com/KAVATIJOHNSHREYAN/AETHERMIND_FORGE/actions/workflows/ci.yml/badge.svg)](https://github.com/KAVATIJOHNSHREYAN/AETHERMIND_FORGE/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
