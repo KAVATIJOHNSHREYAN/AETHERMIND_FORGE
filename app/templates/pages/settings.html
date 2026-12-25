@@ -1,55 +1,69 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="mb-6">
-  <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Settings</h1>
-  <p class="text-sm text-slate-400 mt-1">Manage your account, appearance, GitHub integration, webhooks, and runtime diagnostics.</p>
+<div class="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div>
+    <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Settings</h1>
+    <p class="text-sm text-slate-400 mt-1">Manage your account, appearance, preferences, ownership, webhooks, and runtime diagnostics.</p>
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <a href="/profile" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition neon-glow">Edit Profile & Photo</a>
+    <a href="/faq" class="px-3.5 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-sky-300 font-semibold text-xs transition">FAQ & 3D Guide</a>
+    <a href="/api/v1/health" target="_blank" class="px-3.5 py-2 rounded-xl glass-panel hover:border-emerald-400/40 text-emerald-300 font-semibold text-xs transition">Test Health API</a>
+  </div>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-  <!-- 1. Account & Profile -->
+  <!-- 1. Account, Ownership & Quick Actions -->
   <div class="glass-panel rounded-2xl p-6 space-y-4">
     <div class="flex items-center justify-between">
       <h2 class="text-base font-semibold text-white flex items-center gap-2">
         <i data-lucide="user-cog" class="w-4 h-4 text-sky-400"></i>
-        <span>Account & Profile</span>
+        <span>Account & Ownership</span>
       </h2>
-      <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-400/25 capitalize">
-        {{ current_user.role }}
+      <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-400/25 capitalize">
+        {{ current_user.role }} / Owner
       </span>
     </div>
 
     <form method="post" action="/profile" class="space-y-3 text-sm">
       <div>
-        <label class="block text-xs text-slate-400 mb-1">Email Address</label>
+        <label class="block text-xs text-slate-400 mb-1">Gmail / Email Address</label>
         <input type="text" value="{{ current_user.email }}" disabled class="w-full px-3.5 py-2 rounded-xl bg-navy-950/50 border border-slate-800 text-slate-400 text-sm cursor-not-allowed" />
       </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Username</label>
-        <input type="text" name="username" value="{{ current_user.username }}" required class="w-full px-3.5 py-2 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Username</label>
+          <input type="text" name="username" value="{{ current_user.username }}" required class="w-full px-3.5 py-2 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Full Name</label>
+          <input type="text" name="full_name" value="{{ current_user.full_name or '' }}" placeholder="Your display name" class="w-full px-3.5 py-2 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
+        </div>
       </div>
-      <div>
-        <label class="block text-xs text-slate-400 mb-1">Full Name</label>
-        <input type="text" name="full_name" value="{{ current_user.full_name or '' }}" placeholder="Your display name" class="w-full px-3.5 py-2 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
+      <div class="flex flex-wrap items-center gap-2.5 pt-1">
+        <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition neon-glow">
+          Save Profile
+        </button>
+        <a href="/profile" class="px-4 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-sky-300 font-semibold text-xs transition">
+          Photo, Phone & Notes →
+        </a>
       </div>
-      <button type="submit" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition neon-glow">
-        Save Profile Changes
-      </button>
     </form>
   </div>
 
-  <!-- 2. Appearance & UI Preferences -->
-  <div class="glass-panel rounded-2xl p-6 space-y-5">
+  <!-- 2. Appearance, Preferences & GitHub -->
+  <div class="glass-panel rounded-2xl p-6 space-y-4">
     <h2 class="text-base font-semibold text-white flex items-center gap-2">
       <i data-lucide="palette" class="w-4 h-4 text-sky-400"></i>
-      <span>Appearance & Interface</span>
+      <span>Appearance & Workspace Preferences</span>
     </h2>
 
-    <div class="space-y-4 text-sm">
+    <div class="space-y-3.5 text-sm">
       <div class="flex items-center justify-between py-2 border-b border-slate-800/70">
         <div>
           <div class="font-medium text-slate-200">Color Theme</div>
-          <div class="text-xs text-slate-400">Switch between futuristic Dark and crisp Light mode.</div>
+          <div class="text-xs text-slate-400">Switch between Dark and Light mode.</div>
         </div>
         <div class="flex items-center gap-2">
           <button type="button" onclick="setAppTheme('dark')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition">Dark</button>
@@ -59,13 +73,13 @@
 
       <div class="flex items-center justify-between py-2 border-b border-slate-800/70">
         <div>
-          <div class="font-medium text-slate-200">Command Palette</div>
-          <div class="text-xs text-slate-400">Quickly jump to any page or workspace from anywhere.</div>
+          <div class="font-medium text-slate-200">Auto-Scan on Repository Clone</div>
+          <div class="text-xs text-slate-400">Run file & static indexing immediately after clone.</div>
         </div>
-        <kbd class="px-2.5 py-1 rounded-lg bg-navy-950 border border-slate-700 text-xs text-sky-300 font-mono">Ctrl + K</kbd>
+        <input type="checkbox" checked class="w-4 h-4 accent-sky-400 rounded" />
       </div>
 
-      <div class="flex items-center justify-between py-2">
+      <div class="flex items-center justify-between py-2 border-b border-slate-800/70">
         <div>
           <div class="font-medium text-slate-200">GitHub Account Connection</div>
           <div class="text-xs text-slate-400">
@@ -88,17 +102,26 @@
         </a>
         {% endif %}
       </div>
+
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button type="button" onclick="clearLocalPrefs()" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-xs font-medium transition">
+          Clear Local Cache
+        </button>
+        <a href="/demo" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-medium transition">
+          Launch Live Demo
+        </a>
+      </div>
     </div>
   </div>
 
-  <!-- 3. GitHub Webhook Auto-Rescan -->
+  <!-- 3. GitHub Webhook & Module Shortcuts -->
   <div class="glass-panel rounded-2xl p-6 space-y-4">
     <h2 class="text-base font-semibold text-white flex items-center gap-2">
       <i data-lucide="webhook" class="w-4 h-4 text-sky-400"></i>
-      <span>GitHub Webhook Auto-Rescan</span>
+      <span>Webhooks & Enterprise Modules</span>
     </h2>
     <p class="text-xs text-slate-400">
-      Add this webhook URL in your GitHub repository under <strong>Settings → Webhooks</strong> (<code class="text-sky-300">application/json</code>) to automatically re-scan and update Health Scores on every push.
+      Paste this URL in GitHub <strong>Settings → Webhooks</strong> (<code class="text-sky-300">application/json</code>) for automatic re-scans on push:
     </p>
     <div class="flex items-center gap-2">
       <input id="webhook-url-input" type="text" readonly value="{{ webhook_url }}" class="flex-1 px-3 py-2 rounded-xl bg-navy-950/80 border border-slate-800 text-xs text-sky-300 font-mono" />
@@ -106,10 +129,13 @@
         Copy
       </button>
     </div>
-    <div class="flex flex-wrap gap-2 pt-1 text-xs">
-      <a href="/ai-studio" class="px-3 py-1.5 rounded-lg glass-panel hover:border-sky-400/40 text-slate-300 transition">AI Provider Studio →</a>
-      <a href="/security-center" class="px-3 py-1.5 rounded-lg glass-panel hover:border-sky-400/40 text-slate-300 transition">API Keys & Security →</a>
-      <a href="/plugins" class="px-3 py-1.5 rounded-lg glass-panel hover:border-sky-400/40 text-slate-300 transition">Plugin Marketplace →</a>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 text-xs">
+      <a href="/ai-studio" class="px-3 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-slate-200 font-medium text-center transition">AI Studio</a>
+      <a href="/security-center" class="px-3 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-slate-200 font-medium text-center transition">API Keys</a>
+      <a href="/plugins" class="px-3 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-slate-200 font-medium text-center transition">Plugins</a>
+      <a href="/teams" class="px-3 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-slate-200 font-medium text-center transition">Teams & RBAC</a>
+      <a href="/automation" class="px-3 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-slate-200 font-medium text-center transition">Automation</a>
+      <a href="/admin" class="px-3 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-slate-200 font-medium text-center transition">Admin Console</a>
     </div>
   </div>
 
@@ -121,7 +147,7 @@
     </h2>
     <div class="flex items-center justify-between py-2 border-b border-slate-800/70">
       <span class="text-slate-400">Application</span>
-      <span class="font-medium text-white">{{ app_name }} v{{ app_version }}</span>
+      <span class="font-medium text-white">{{ app_name }}</span>
     </div>
     <div class="flex items-center justify-between py-2 border-b border-slate-800/70">
       <span class="text-slate-400">Environment</span>
@@ -164,6 +190,10 @@
   function copyWebhookUrl() {
     const el = document.getElementById("webhook-url-input");
     if (el) navigator.clipboard.writeText(el.value);
+  }
+  function clearLocalPrefs() {
+    localStorage.removeItem("aethermind_theme");
+    alert("Local UI preferences cleared.");
   }
 </script>
 {% endblock %}

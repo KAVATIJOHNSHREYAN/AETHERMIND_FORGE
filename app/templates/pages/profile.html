@@ -4,12 +4,18 @@
 <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
   <div>
     <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">User Profile</h1>
-    <p class="text-sm text-slate-400 mt-1">Manage your account details, GitHub connection, engineering stats, and personal notes.</p>
+    <p class="text-sm text-slate-400 mt-1">Manage your profile picture, contact details (Gmail & phone), ownership, and personal engineering notes.</p>
   </div>
-  <a href="/settings" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-xs font-semibold text-slate-200 transition">
-    <i data-lucide="settings" class="w-4 h-4 text-sky-400"></i>
-    <span>Platform Settings</span>
-  </a>
+  <div class="flex items-center gap-2.5">
+    <a href="/settings" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-xs font-semibold text-slate-200 transition">
+      <i data-lucide="settings" class="w-4 h-4 text-sky-400"></i>
+      <span>Settings</span>
+    </a>
+    <a href="/teams" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl glass-panel hover:border-sky-400/40 text-xs font-semibold text-slate-200 transition">
+      <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+      <span>Ownership & Teams</span>
+    </a>
+  </div>
 </div>
 
 {% if error %}
@@ -19,47 +25,70 @@
 <div class="mb-6 px-4 py-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm">{{ success }}</div>
 {% endif %}
 
-<!-- Live Activity Stats Strip -->
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+<!-- Live Activity & Ownership Stats Strip -->
+<div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
   <div class="glass-panel rounded-2xl p-5">
-    <div class="text-xs text-slate-400">Connected Repositories</div>
+    <div class="text-xs text-slate-400">Owned Repositories</div>
     <div class="text-2xl font-bold text-white mt-1">{{ repo_count|default(0) }}</div>
   </div>
   <div class="glass-panel rounded-2xl p-5">
-    <div class="text-xs text-slate-400">Cloned Workspaces</div>
+    <div class="text-xs text-slate-400">Owned Workspaces</div>
     <div class="text-2xl font-bold text-sky-400 mt-1">{{ workspace_count|default(0) }}</div>
   </div>
   <div class="glass-panel rounded-2xl p-5">
-    <div class="text-xs text-slate-400">Health Snapshots Computed</div>
+    <div class="text-xs text-slate-400">Health Snapshots</div>
     <div class="text-2xl font-bold text-emerald-400 mt-1">{{ snapshot_count|default(0) }}</div>
+  </div>
+  <div class="glass-panel rounded-2xl p-5">
+    <div class="text-xs text-slate-400">Ownership Tier</div>
+    <div class="text-xl font-bold text-indigo-300 mt-1 capitalize">{{ current_user.role }} / Owner</div>
   </div>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-  <!-- Account Card -->
+  <!-- Account & Profile Picture Card -->
   <div class="glass-panel rounded-2xl p-6 space-y-5">
-    <div class="flex items-center gap-4">
-      {% if current_user.github_avatar_url %}
-      <img src="{{ current_user.github_avatar_url }}" alt="Avatar" class="w-14 h-14 rounded-2xl border border-sky-400/40 object-cover" />
-      {% else %}
-      <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 font-bold text-xl">
-        {{ (current_user.username[:2] or 'AF')|upper }}
+    <div class="flex flex-col items-center text-center">
+      <div class="relative group">
+        <img
+          id="profile-avatar-img"
+          src="{{ current_user.github_avatar_url or '' }}"
+          alt="Profile Picture"
+          class="{{ '' if current_user.github_avatar_url else 'hidden' }} w-24 h-24 rounded-2xl border-2 border-sky-400/50 object-cover shadow-lg"
+        />
+        <div
+          id="profile-avatar-fallback"
+          class="{{ 'hidden' if current_user.github_avatar_url else '' }} w-24 h-24 rounded-2xl bg-gradient-to-br from-sky-500/20 to-indigo-500/20 border-2 border-sky-400/40 flex items-center justify-center text-sky-300 font-bold text-2xl"
+        >
+          {{ (current_user.username[:2] or 'AF')|upper }}
+        </div>
       </div>
-      {% endif %}
-      <div class="min-w-0">
-        <div class="text-base font-bold text-white truncate">{{ current_user.full_name or current_user.username }}</div>
-        <div class="text-xs text-slate-400 truncate">{{ current_user.email }}</div>
+
+      <div class="mt-3 flex items-center gap-2">
+        <label for="avatar-file-input" class="cursor-pointer px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/30 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition">
+          Change Photo
+        </label>
+        <input id="avatar-file-input" type="file" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)" />
+        <button type="button" onclick="removeCustomAvatar()" class="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-xs transition">
+          Reset
+        </button>
+      </div>
+
+      <div class="mt-3">
+        <div class="text-base font-bold text-white">{{ current_user.full_name or current_user.username }}</div>
+        <div class="text-xs text-slate-400">{{ current_user.email }}</div>
+        <div id="profile-phone-display" class="text-xs text-sky-300 mt-0.5"></div>
       </div>
     </div>
 
-    <div class="space-y-2.5 text-xs pt-2 border-t border-slate-800/70">
+    <div class="space-y-2.5 text-xs pt-3 border-t border-slate-800/70">
       <div class="flex items-center justify-between">
-        <span class="text-slate-400">Role</span>
-        <span class="font-semibold text-sky-300 uppercase">{{ current_user.role }}</span>
+        <span class="text-slate-400">Ownership & Role</span>
+        <span class="font-semibold text-indigo-300 uppercase">{{ current_user.role }} (Workspace Owner)</span>
       </div>
       <div class="flex items-center justify-between">
-        <span class="text-slate-400">Account Status</span>
-        <span class="font-semibold text-emerald-400">{{ 'Active' if current_user.is_active else 'Inactive' }}</span>
+        <span class="text-slate-400">Gmail / Email</span>
+        <span class="font-medium text-slate-200 truncate max-w-[160px]">{{ current_user.email }}</span>
       </div>
       <div class="flex items-center justify-between">
         <span class="text-slate-400">Email Verification</span>
@@ -88,45 +117,73 @@
     </form>
   </div>
 
-  <!-- Update Profile Form -->
-  <div class="lg:col-span-2 glass-panel rounded-2xl p-6">
-    <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
-      <i data-lucide="edit-3" class="w-4 h-4 text-sky-400"></i>
-      <span>Update Profile</span>
-    </h2>
-    <form method="post" action="/profile" class="space-y-4">
-      <div>
-        <label class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
-        <input type="text" name="username" value="{{ current_user.username }}" required class="w-full px-4 py-2.5 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
-      </div>
-      <div>
-        <label class="block text-xs font-medium text-slate-300 mb-1.5">Full Name</label>
-        <input type="text" name="full_name" value="{{ current_user.full_name or '' }}" placeholder="Enter your full name" class="w-full px-4 py-2.5 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
-      </div>
-      <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition neon-glow">
-        Save Changes
-      </button>
-    </form>
+  <!-- Update Profile & Contact Details Form -->
+  <div class="lg:col-span-2 glass-panel rounded-2xl p-6 space-y-6">
+    <div>
+      <h2 class="text-base font-semibold text-white mb-4 flex items-center gap-2">
+        <i data-lucide="edit-3" class="w-4 h-4 text-sky-400"></i>
+        <span>Account, Contact & Ownership Details</span>
+      </h2>
+      <form method="post" action="/profile" onsubmit="saveExtraProfileFields()" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Username</label>
+          <input type="text" name="username" value="{{ current_user.username }}" required class="w-full px-4 py-2.5 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Full Name</label>
+          <input type="text" name="full_name" value="{{ current_user.full_name or '' }}" placeholder="Enter your full name" class="w-full px-4 py-2.5 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Gmail / Email Address</label>
+          <input id="profile-gmail-input" type="email" value="{{ current_user.email }}" placeholder="you@gmail.com" class="w-full px-4 py-2.5 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Phone Number</label>
+          <input id="profile-phone-input" type="tel" placeholder="+91 98765 43210" class="w-full px-4 py-2.5 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Organization / Project Ownership Label</label>
+          <input id="profile-org-input" type="text" placeholder="e.g. Aethermind Forge — Lead Architect & Owner" class="w-full px-4 py-2.5 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
+        </div>
+        <div class="sm:col-span-2 flex items-center gap-3">
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition neon-glow">
+            Save All Profile Details
+          </button>
+          <span id="extra-saved-badge" class="hidden text-xs text-emerald-400 font-medium">✓ Contact & ownership saved</span>
+        </div>
+      </form>
+    </div>
   </div>
 </div>
 
-<!-- Personal Engineering Notes -->
+<!-- Personal Engineering Notes Scratchpad -->
 <div class="glass-panel rounded-2xl p-6">
-  <div class="flex items-center justify-between mb-4">
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
     <div>
       <h2 class="text-base font-semibold text-white flex items-center gap-2">
         <i data-lucide="notebook-pen" class="w-4 h-4 text-sky-400"></i>
         <span>Personal Engineering Notes</span>
       </h2>
-      <p class="text-xs text-slate-400 mt-0.5">Save architecture reminders, refactoring TODOs, or review notes (saved locally to your profile).</p>
+      <p class="text-xs text-slate-400 mt-0.5">Write architecture notes, bug fix reminders, or project TODOs — saved automatically to your profile.</p>
     </div>
+    <button type="button" onclick="exportProfileNotes()" class="px-3 py-1.5 rounded-xl glass-panel hover:border-sky-400/40 text-xs font-semibold text-sky-300 transition shrink-0">
+      Export Notes (.json)
+    </button>
   </div>
 
-  <div class="flex flex-col sm:flex-row gap-3 mb-4">
-    <input id="note-title-input" type="text" placeholder="Note title (e.g., Auth Refactor TODO)" class="sm:w-1/3 px-3.5 py-2 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
-    <input id="note-body-input" type="text" placeholder="Write your engineering note..." class="flex-1 px-3.5 py-2 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
-    <button type="button" onclick="addProfileNote()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition neon-glow shrink-0">
-      + Add Note
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-3">
+    <input id="note-title-input" type="text" placeholder="Note title (e.g., Auth Refactor)" class="sm:col-span-3 px-3.5 py-2 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400" />
+    <select id="note-tag-input" class="px-3.5 py-2 rounded-xl bg-navy-950/70 border border-slate-700/80 text-sky-300 text-sm focus:outline-none focus:border-sky-400">
+      <option value="Architecture">Architecture</option>
+      <option value="TODO">TODO</option>
+      <option value="Bug Fix">Bug Fix</option>
+      <option value="Idea">Idea</option>
+    </select>
+  </div>
+  <div class="flex flex-col sm:flex-row gap-3 mb-5">
+    <textarea id="note-body-input" rows="2" placeholder="Write your detailed engineering note here..." class="flex-1 px-3.5 py-2 rounded-xl bg-navy-950/70 border border-slate-700/80 text-white text-sm focus:outline-none focus:border-sky-400"></textarea>
+    <button type="button" onclick="addProfileNote()" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition neon-glow shrink-0 self-end sm:self-stretch">
+      + Save Note
     </button>
   </div>
 
@@ -134,44 +191,101 @@
 </div>
 
 <script>
-  const NOTES_KEY = "aethermind_notes_{{ current_user.email }}";
+  const USER_KEY = "{{ current_user.email }}";
+  const NOTES_KEY = "aethermind_notes_" + USER_KEY;
+  const EXTRA_KEY = "aethermind_profile_extra_" + USER_KEY;
+  const AVATAR_KEY = "aethermind_avatar_" + USER_KEY;
+
+  function loadExtraProfile() {
+    try {
+      const data = JSON.parse(localStorage.getItem(EXTRA_KEY) || "{}");
+      if (data.phone) {
+        document.getElementById("profile-phone-input").value = data.phone;
+        document.getElementById("profile-phone-display").textContent = "📞 " + data.phone;
+      }
+      if (data.gmail) document.getElementById("profile-gmail-input").value = data.gmail;
+      if (data.org) document.getElementById("profile-org-input").value = data.org;
+    } catch (_) {}
+
+    const savedAvatar = localStorage.getItem(AVATAR_KEY);
+    if (savedAvatar) {
+      const img = document.getElementById("profile-avatar-img");
+      const fb = document.getElementById("profile-avatar-fallback");
+      img.src = savedAvatar;
+      img.classList.remove("hidden");
+      fb.classList.add("hidden");
+    }
+  }
+
+  function saveExtraProfileFields() {
+    const data = {
+      phone: document.getElementById("profile-phone-input").value.trim(),
+      gmail: document.getElementById("profile-gmail-input").value.trim(),
+      org: document.getElementById("profile-org-input").value.trim()
+    };
+    localStorage.setItem(EXTRA_KEY, JSON.stringify(data));
+  }
+
+  function handleAvatarUpload(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const dataUrl = e.target.result;
+      localStorage.setItem(AVATAR_KEY, dataUrl);
+      const img = document.getElementById("profile-avatar-img");
+      const fb = document.getElementById("profile-avatar-fallback");
+      img.src = dataUrl;
+      img.classList.remove("hidden");
+      fb.classList.add("hidden");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function removeCustomAvatar() {
+    localStorage.removeItem(AVATAR_KEY);
+    location.reload();
+  }
 
   function loadNotes() {
     try { return JSON.parse(localStorage.getItem(NOTES_KEY) || "[]"); } catch (_) { return []; }
   }
-  function saveNotes(notes) {
-    localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+  function saveNotes(notes) { localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); }
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function renderNotes() {
     const list = document.getElementById("profile-notes-list");
     if (!list) return;
     const notes = loadNotes();
     if (!notes.length) {
-      list.innerHTML = '<div class="md:col-span-2 text-xs text-slate-400 py-4 text-center border border-dashed border-slate-800 rounded-xl">No personal notes yet. Add your first note above!</div>';
+      list.innerHTML = '<div class="md:col-span-2 text-xs text-slate-400 py-6 text-center border border-dashed border-slate-800 rounded-xl">No personal notes yet. Write your first note above and click "+ Save Note"!</div>';
       return;
     }
     list.innerHTML = notes.map((n, idx) => `
       <div class="rounded-xl bg-navy-950/70 border border-slate-800/80 p-4 flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <div class="text-sm font-semibold text-sky-300 truncate">${escapeHtml(n.title || "Untitled Note")}</div>
-          <div class="text-xs text-slate-300 mt-1 whitespace-pre-line">${escapeHtml(n.body)}</div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px] font-semibold">${escapeHtml(n.tag || "Note")}</span>
+            <span class="text-sm font-semibold text-white truncate">${escapeHtml(n.title || "Untitled Note")}</span>
+          </div>
+          <div class="text-xs text-slate-300 mt-1.5 whitespace-pre-line">${escapeHtml(n.body)}</div>
           <div class="text-[10px] text-slate-500 mt-2">${escapeHtml(n.createdAt)}</div>
         </div>
         <button type="button" onclick="deleteProfileNote(${idx})" class="text-xs text-rose-400 hover:text-rose-300 shrink-0">Delete</button>
       </div>
     `).join("");
   }
-  function escapeHtml(str) {
-    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
   function addProfileNote() {
     const titleEl = document.getElementById("note-title-input");
+    const tagEl = document.getElementById("note-tag-input");
     const bodyEl = document.getElementById("note-body-input");
     const body = bodyEl.value.trim();
     if (!body) return;
     const notes = loadNotes();
     notes.unshift({
       title: titleEl.value.trim() || "Engineering Note",
+      tag: tagEl.value || "Note",
       body,
       createdAt: new Date().toLocaleString()
     });
@@ -186,6 +300,13 @@
     saveNotes(notes);
     renderNotes();
   }
-  document.addEventListener("DOMContentLoaded", renderNotes);
+  function exportProfileNotes() {
+    const blob = new Blob([JSON.stringify(loadNotes(), null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "aethermind-notes.json";
+    a.click();
+  }
+  document.addEventListener("DOMContentLoaded", () => { loadExtraProfile(); renderNotes(); });
 </script>
 {% endblock %}
