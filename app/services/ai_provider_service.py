@@ -25,7 +25,21 @@ class AIProviderService:
         return cfg
 
     def list_providers(self) -> list[AIProviderConfig]:
-        return list(self.db.scalars(select(AIProviderConfig).order_by(AIProviderConfig.priority.asc())).all())
+        providers = list(self.db.scalars(select(AIProviderConfig).order_by(AIProviderConfig.priority.asc())).all())
+        if not any(p.provider_name.lower() == "aethermind-offline" for p in providers):
+            offline = AIProviderConfig(
+                provider_name="Aethermind-Offline",
+                model_name="local-grounded-v1",
+                base_url="local://offline",
+                temperature=0.0,
+                is_active=True,
+                priority=0,
+            )
+            self.db.add(offline)
+            self.db.commit()
+            self.db.refresh(offline)
+            providers.insert(0, offline)
+        return providers
 
     def save_prompt(self, slug: str, system_prompt: str) -> PromptTemplate:
         max_ver = self.db.scalar(
@@ -57,6 +71,16 @@ class AIProviderService:
         cfg = self.db.get(AIProviderConfig, provider_id)
         if not cfg:
             return "Provider not found."
+
+        if cfg.provider_name.lower() == "aethermind-offline" or (cfg.base_url or "").startswith("local://"):
+            from app.services.ops_service import OpsService
+            m = OpsService(self.db).get_system_metrics()
+            return (
+                f"[Offline Local Model: {cfg.model_name}] Ready with zero internet! "
+                f"Prompt received: '{prompt.strip() or 'Hello'}'. "
+                f"Live local context: {m['total_repositories']} repositories, "
+                f"{m['total_workspaces']} workspaces, DB={m['database_status']}."
+            )
 
         default_urls = {
             "openai": "https://api.openai.com/v1",
