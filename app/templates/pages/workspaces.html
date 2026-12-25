@@ -30,13 +30,14 @@
 {% endif %}
 
 {% if items %}
-<div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+<div class="space-y-5">
   {% for ws, repo in items %}
-  <div class="glass-panel glass-panel-hover rounded-2xl p-6 flex flex-col justify-between gap-4 overflow-hidden min-w-0">
-    <div class="min-w-0">
-      <div class="flex items-start justify-between gap-3 mb-3">
+  <div class="glass-panel glass-panel-hover rounded-2xl p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center overflow-hidden">
+    <!-- Left: Repository Info, Commit & Branch Controls -->
+    <div class="lg:col-span-5 flex flex-col justify-between gap-4 min-w-0">
+      <div class="flex items-start justify-between gap-3">
         <div class="min-w-0 flex-1">
-          <h2 class="text-base sm:text-lg font-semibold text-white break-words leading-snug">{{ repo.full_name }}</h2>
+          <h2 class="text-lg font-bold text-white break-words leading-snug">{{ repo.full_name }}</h2>
           <p class="text-xs text-slate-400 mt-1">
             Branch: <span class="text-sky-300 font-medium">{{ ws.active_branch }}</span>
             • Size: <span class="text-slate-200">{{ "%.2f"|format(ws.size_bytes / 1024 / 1024) }} MB</span>
@@ -60,35 +61,33 @@
       </div>
 
       {% if ws.latest_commit_hash %}
-      <div class="rounded-xl bg-navy-950/70 border border-slate-800/80 p-3 text-xs space-y-1 mb-3">
+      <div class="rounded-xl bg-navy-950/70 border border-slate-800/80 p-3.5 text-xs space-y-1">
         <div class="flex items-center justify-between text-slate-400">
           <span>Latest Commit</span>
-          <code class="text-sky-300">{{ ws.latest_commit_hash }}</code>
+          <code class="text-sky-300 font-mono">{{ ws.latest_commit_hash }}</code>
         </div>
         <p class="text-slate-200 truncate">{{ ws.latest_commit_message }}</p>
       </div>
       {% endif %}
 
       {% if ws.error_message %}
-      <p class="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-2.5 mb-3">
+      <p class="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/20 rounded-xl p-2.5">
         {{ ws.error_message }}
       </p>
       {% endif %}
-    </div>
 
-    <div class="pt-3 border-t border-slate-800/80 flex flex-col gap-3">
-      <div class="flex items-center justify-between gap-2">
-        <form method="post" action="/workspaces/{{ ws.id }}/branch" class="flex items-center gap-2">
+      <div class="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+        <form method="post" action="/workspaces/{{ ws.id }}/branch" class="flex items-center gap-2 flex-1">
           <input
             type="text"
             name="branch"
             value="{{ ws.active_branch }}"
             placeholder="Branch name"
-            class="w-32 px-3 py-1.5 rounded-xl bg-navy-950/80 border border-slate-700/80 text-xs text-white focus:outline-none focus:border-sky-400"
+            class="w-full max-w-[160px] px-3 py-1.5 rounded-xl bg-navy-950/80 border border-slate-700/80 text-xs text-white focus:outline-none focus:border-sky-400"
           />
           <button
             type="submit"
-            class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition"
+            class="px-3.5 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition shrink-0"
           >
             Switch
           </button>
@@ -96,98 +95,69 @@
         <form method="post" action="/workspaces/{{ ws.id }}/delete">
           <button
             type="submit"
-            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold transition"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold transition shrink-0"
           >
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             <span>Delete</span>
           </button>
         </form>
       </div>
+    </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <form method="post" action="/workspaces/{{ ws.id }}/scan">
+    <!-- Right: Clean Full-Width Engineering Modules Grid -->
+    <div class="lg:col-span-7 lg:border-l lg:border-slate-800/80 lg:pl-6">
+      <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold mb-3">Engineering Intelligence Modules</div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
+        <form method="post" action="/workspaces/{{ ws.id }}/scan" class="contents">
           <button
             type="submit"
-            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-semibold transition"
+            class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-indigo-500/15 border border-indigo-400/20 hover:bg-indigo-500/25 text-indigo-300 text-xs font-semibold transition"
           >
             <i data-lucide="scan-search" class="w-3.5 h-3.5"></i>
             <span>Scan</span>
           </button>
         </form>
-        <a
-          href="/workspaces/{{ ws.id }}/explorer"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-semibold transition"
-        >
-          <i data-lucide="folder-tree" class="w-3.5 h-3.5"></i>
+        <a href="/workspaces/{{ ws.id }}/explorer" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/5 border border-slate-700/60 hover:bg-white/10 text-white text-xs font-semibold transition">
+          <i data-lucide="folder-tree" class="w-3.5 h-3.5 text-sky-400"></i>
           <span>Explore</span>
         </a>
-        <a
-          href="/workspaces/{{ ws.id }}/analysis"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition"
-        >
+        <a href="/workspaces/{{ ws.id }}/analysis" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-sky-500/15 border border-sky-400/20 hover:bg-sky-500/25 text-sky-300 text-xs font-semibold transition">
           <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
           <span>Analyze</span>
         </a>
-        <a
-          href="/workspaces/{{ ws.id }}/architecture"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold transition"
-        >
+        <a href="/workspaces/{{ ws.id }}/architecture" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/20 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold transition">
           <i data-lucide="git-fork" class="w-3.5 h-3.5"></i>
           <span>Arch</span>
         </a>
-        <a
-          href="/workspaces/{{ ws.id }}/security"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold transition"
-        >
+        <a href="/workspaces/{{ ws.id }}/security" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-500/15 border border-amber-400/20 hover:bg-amber-500/25 text-amber-300 text-xs font-semibold transition">
           <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
           <span>Security</span>
         </a>
-        <a
-          href="/workspaces/{{ ws.id }}/assistant"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition"
-        >
+        <a href="/workspaces/{{ ws.id }}/assistant" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-sky-500/15 border border-sky-400/20 hover:bg-sky-500/25 text-sky-300 text-xs font-semibold transition">
           <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-          <span>AI</span>
+          <span>AI Chat</span>
         </a>
-        <a
-          href="/workspaces/{{ ws.id }}/docs"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-semibold transition"
-        >
-          <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+        <a href="/workspaces/{{ ws.id }}/docs" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-white/5 border border-slate-700/60 hover:bg-white/10 text-slate-200 text-xs font-semibold transition">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-slate-300"></i>
           <span>Docs</span>
         </a>
-        <a
-          href="/workspaces/{{ ws.id }}/health"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition"
-        >
+        <a href="/workspaces/{{ ws.id }}/health" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/20 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold transition">
           <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
           <span>Health</span>
         </a>
-        <a
-          href="/workspaces/{{ ws.id }}/refactor"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-semibold transition"
-        >
+        <a href="/workspaces/{{ ws.id }}/refactor" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-indigo-500/15 border border-indigo-400/20 hover:bg-indigo-500/25 text-indigo-300 text-xs font-semibold transition">
           <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
           <span>Refactor</span>
         </a>
-        <a
-          href="/workspaces/{{ ws.id }}/apis"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold transition"
-        >
+        <a href="/workspaces/{{ ws.id }}/apis" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-sky-500/15 border border-sky-400/20 hover:bg-sky-500/25 text-sky-300 text-xs font-semibold transition">
           <i data-lucide="radar" class="w-3.5 h-3.5"></i>
           <span>APIs</span>
         </a>
-        <a
-          href="/workspaces/{{ ws.id }}/database"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs font-semibold transition"
-        >
+        <a href="/workspaces/{{ ws.id }}/database" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-indigo-500/15 border border-indigo-400/20 hover:bg-indigo-500/25 text-indigo-300 text-xs font-semibold transition">
           <i data-lucide="database" class="w-3.5 h-3.5"></i>
           <span>DB</span>
         </a>
-        <a
-          href="/workspaces/{{ ws.id }}/architect"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition"
-        >
+        <a href="/workspaces/{{ ws.id }}/architect" class="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/20 hover:bg-emerald-500/25 text-emerald-300 text-xs font-semibold transition">
           <i data-lucide="compass" class="w-3.5 h-3.5"></i>
           <span>Architect</span>
         </a>
