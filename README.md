@@ -1,20 +1,80 @@
-# Aethermind Forge v1.0.0
+# Aethermind Forge
 
-**Enterprise GitHub Engineering Intelligence Platform** built with **FastAPI**, **Jinja2**, **HTMX**, **Alpine.js**, **Tailwind CSS**, **SQLAlchemy**, **Alembic**, **PostgreSQL**, **Redis**, and **Docker**.
+**AI Software Engineering Intelligence Platform** — built with Python FastAPI, SQLAlchemy, Alembic, Jinja2, HTMX, Tailwind CSS, Alpine.js, and Mermaid.js.
+
+- **Live Deployment**: [https://aethermind-forge.onrender.com](https://aethermind-forge.onrender.com)
+- **Scoring & Pipeline Details**: See [DETAILS.md](./DETAILS.md) for exact formulas and flowcharts.
+
+---
+
+## Architecture Overview
+
+```mermaid
+flowchart TD
+    User["Developer / Engineering Lead"] --> Web["Aethermind Forge Web App (FastAPI + Jinja2 + Tailwind)"]
+    Web --> OAuth["GitHub OAuth & Repo Sync"]
+    Web --> Clone["Isolated Git Workspaces"]
+    Clone --> Scan["File Scanner & Indexer"]
+    Scan --> Static["Static Code Analysis"]
+    Scan --> Arch["Architecture Discovery (Mermaid)"]
+    Scan --> Sec["Security & Dependency Intelligence"]
+    Scan --> API["API & Database Intelligence (ERD)"]
+    Static & Arch & Sec --> Health["9-Pillar Engineering Health Score"]
+    Health --> AI["AI Copilot, Docs Generator & Refactoring Planner"]
+    AI --> Export["PDF / HTML / Markdown / JSON Reports"]
+```
+
+---
 
 ## Key Capabilities
-- **Authentication & GitHub OAuth**: Bcrypt password hashing, HTTP-only JWT cookies, encrypted GitHub OAuth tokens, and repository synchronization.
-- **Managed Workspaces & File Indexing**: Isolated server-side Git clones, branch switching, and high-performance directory scanning.
-- **Static Analysis & Architecture Discovery**: Python AST complexity/maintainability metrics, circular dependency detection, and Mermaid.js architecture & ER diagrams.
-- **Security & API Intelligence**: Secret/dependency scanning, REST/WebSocket/GraphQL discovery, and safe endpoint testing.
-- **AI Engineering Suite**: Grounded AI Assistant, Copilot, Documentation/README Generator, Refactoring Planner, PR Diff Review, and Semantic Code Search.
-- **Enterprise Operations**: Multi-pillar Engineering Health Score, Executive Reporting, Team RBAC, Background Jobs, Plugin Framework, Multi-AI Provider Studio, Automation Workflows, Integration Hub, and Admin Governance Console.
 
-## Quick Start
+- **Authentication & GitHub OAuth**: Bcrypt password hashing, HTTP-only JWT cookies, Fernet-encrypted GitHub tokens, account switching, and public repo URL import.
+- **Isolated Repository Workspaces**: Clone any repository into an isolated workspace, browse files, inspect code, and optionally commit/push edits to GitHub with explicit permission.
+- **Static Code Analysis & Architecture Discovery**: Cyclomatic complexity, maintainability index, docstring coverage, pattern detection, and interactive Mermaid.js architecture & dependency diagrams.
+- **Security & Dependency Intelligence**: Secret scanning, vulnerability detection, and dependency health across Python, Node.js, Go, Rust, Java, and PHP manifests.
+- **9-Pillar Engineering Health Score**: Deterministic scoring across Architecture, Maintainability, Complexity, Documentation, Dependencies, Security, Organization, Testing, and Configuration (see [DETAILS.md](./DETAILS.md)).
+- **AI Engineering Suite**: Multi-AI Provider Studio (including a built-in **Aethermind-Offline** local model), AI Engineering Assistant, AI Copilot, AI Software Architect, PR Diff Review, and versioned README/PDF Documentation Generator.
+- **Enterprise Modules**: Real PyPI Plugin Marketplace, Team RBAC & Collaboration, Background Job Queue, Automation Workflows, Integration Hub, Operations Monitoring, and Dark/Light Glassmorphism UI with `Ctrl+K` Command Palette.
+
+---
+
+## Quick Start (Local)
+
 ```bash
-# Local (SQLite fallback)
-uvicorn app.main:app --reload
+# 1. Clone the repository
+git clone https://github.com/KAVATIJOHNSHREYAN/AETHERMIND_FORGE.git
+cd AETHERMIND_FORGE
 
-# Docker (FastAPI + PostgreSQL + Redis)
+# 2. Create virtual environment & install dependencies
+python -m venv .venv
+.venv\Scripts\activate      # Windows
+# source .venv/bin/activate # macOS / Linux
+pip install -r requirements.txt
+
+# 3. Configure environment variables
+cp .env.example .env
+
+# 4. Run database migrations & start server
+alembic upgrade head
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir app
+```
+
+Open **http://localhost:8000** in your browser.
+
+---
+
+## Quick Start (Docker / Render)
+
+```bash
 docker compose up --build
+```
+
+For cloud deployment on **Render**, this repository includes [render.yaml](./render.yaml) and [Dockerfile](./Dockerfile) for one-click Blueprint deployment.
+
+---
+
+## Running Tests
+
+```bash
+pytest tests/test_app.py -q
 ```
