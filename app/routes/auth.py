@@ -208,11 +208,37 @@ def logout_submit():
 def profile_page(
     request: Request,
     current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
 ):
+    from sqlalchemy import func, select
+    from app.models.health_snapshot import EngineeringHealthSnapshot
+    from app.models.repository import Repository
+    from app.models.workspace import Workspace
+
+    repo_count = db.scalar(
+        select(func.count(Repository.id)).where(Repository.user_id == current_user.id)
+    ) or 0
+    workspace_count = db.scalar(
+        select(func.count(Workspace.id)).where(Workspace.user_id == current_user.id)
+    ) or 0
+    snapshot_count = db.scalar(
+        select(func.count(EngineeringHealthSnapshot.id))
+        .join(Workspace, EngineeringHealthSnapshot.workspace_id == Workspace.id)
+        .where(Workspace.user_id == current_user.id)
+    ) or 0
+
     return templates.TemplateResponse(
         request=request,
         name="pages/profile.html",
-        context=_auth_context(request, "Profile", "profile", current_user=current_user),
+        context=_auth_context(
+            request,
+            "Profile",
+            "profile",
+            current_user=current_user,
+            repo_count=repo_count,
+            workspace_count=workspace_count,
+            snapshot_count=snapshot_count,
+        ),
     )
 
 
