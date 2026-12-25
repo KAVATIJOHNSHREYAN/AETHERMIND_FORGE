@@ -41,7 +41,7 @@ $$\text{Overall Score} = \text{round}\left(\frac{P_1 + P_2 + P_3 + P_4 + P_5 + P
 - **Source**: `ArchitectureService.discover_architecture(workspace)`
 - **How it works**: Detects architectural patterns (Clean Architecture, MVC, Layered, Microservices, Frontend/Static, Monolithic) and scans import graphs for circular dependencies.
 - **Formula**:
-  $$\text{Architecture Score} = \max\bigl(0.0,\; \text{confidence\_score} - (\text{circular\_deps\_count} \times 10.0)\bigr)$$
+  $$\text{Architecture Score} = \max\bigl(0.0,\; \text{confidence score} - (\text{circular deps} \times 10.0)\bigr)$$
 
 ---
 
@@ -49,7 +49,7 @@ $$\text{Overall Score} = \text{round}\left(\frac{P_1 + P_2 + P_3 + P_4 + P_5 + P
 - **Source**: `StaticAnalysisService.analyze_workspace(workspace)`
 - **How it works**: Parses every indexed source file to measure lines of code, function/class counts, cyclomatic complexity, and docstring coverage, producing a Maintainability Index (0–100).
 - **Formula**:
-  $$\text{Maintainability Score} = \text{round}(\text{analysis.maintainability\_index},\; 1)$$
+  $$\text{Maintainability Score} = \text{round}(\text{maintainability index},\; 1)$$
 
 ---
 
@@ -57,7 +57,7 @@ $$\text{Overall Score} = \text{round}\left(\frac{P_1 + P_2 + P_3 + P_4 + P_5 + P
 - **Source**: `StaticAnalysisService.analyze_workspace(workspace)`
 - **How it works**: Uses the average cyclomatic complexity (`avg_complexity`) across all analyzed source files. Lower complexity yields a higher score.
 - **Formula**:
-  $$\text{Complexity Score} = \text{clamp}\bigl(10.0,\; 100.0,\; 100.0 - \max(0.0,\; \text{avg\_complexity} - 3.0) \times 4.5\bigr)$$
+  $$\text{Complexity Score} = \text{clamp}\bigl(10.0,\; 100.0,\; 100.0 - \max(0.0,\; \text{avg complexity} - 3.0) \times 4.5\bigr)$$
 
 ---
 
@@ -65,7 +65,7 @@ $$\text{Overall Score} = \text{round}\left(\frac{P_1 + P_2 + P_3 + P_4 + P_5 + P
 - **Source**: Static analysis docstring coverage (`doc_coverage_pct`) + presence of `README.md` or generated AI Documentation.
 - **Formula**:
   $$\text{README Bonus} = \begin{cases} 30.0 & \text{if } \texttt{README.md} \text{ exists or AI Docs generated} \\ 0.0 & \text{otherwise} \end{cases}$$
-  $$\text{Documentation Score} = \min\bigl(100.0,\; \text{doc\_coverage\_pct} \times 0.7 + \text{README Bonus}\bigr)$$
+  $$\text{Documentation Score} = \min\bigl(100.0,\; \text{doc coverage pct} \times 0.7 + \text{README Bonus}\bigr)$$
 
 ---
 
@@ -73,7 +73,7 @@ $$\text{Overall Score} = \text{round}\left(\frac{P_1 + P_2 + P_3 + P_4 + P_5 + P
 - **Source**: `SecurityIntelService.scan_workspace(workspace)` (inspects `requirements.txt`, `pyproject.toml`, `package.json`, `go.mod`, `Cargo.toml`, `pom.xml`, etc.).
 - **Formula**:
   - If dependencies are found:
-    $$\text{Dependencies Score} = \max\bigl(40.0,\; 100.0 - (\text{medium\_severity\_count} \times 5.0)\bigr)$$
+    $$\text{Dependencies Score} = \max\bigl(40.0,\; 100.0 - (\text{medium severity count} \times 5.0)\bigr)$$
   - If the repository has no external package manifests (e.g., pure HTML/CSS/JS): `80.0`
 
 ---
@@ -82,7 +82,7 @@ $$\text{Overall Score} = \text{round}\left(\frac{P_1 + P_2 + P_3 + P_4 + P_5 + P
 - **Source**: `SecurityIntelService.scan_workspace(workspace)`
 - **How it works**: Scans source files for exposed secrets, hardcoded API keys, insecure HTTP URLs, dangerous functions (`eval`, `exec`, `shell=True`), and vulnerable patterns, categorized by Critical / High / Medium / Low severity.
 - **Formula**:
-  $$\text{Security Score} = \text{round}(\text{latest\_sec.security\_score},\; 1)$$
+  $$\text{Security Score} = \text{round}(\text{security score},\; 1)$$
   *(Starts at 100 and deducts points per Critical, High, Medium, and Low finding.)*
 
 ---
@@ -91,7 +91,7 @@ $$\text{Overall Score} = \text{round}\left(\frac{P_1 + P_2 + P_3 + P_4 + P_5 + P
 - **Source**: Indexed folder hierarchy (`FileIndexRepository`).
 - **How it works**: Counts distinct top-level modules/directories (`top_dirs`) to measure project modularity.
 - **Formula**:
-  $$\text{Organization Score} = \min\bigl(100.0,\; 50.0 + (\text{len(top\_dirs)} \times 10.0)\bigr)$$
+  $$\text{Organization Score} = \min\bigl(100.0,\; 50.0 + (\text{top dirs count} \times 10.0)\bigr)$$
 
 ---
 
@@ -99,7 +99,7 @@ $$\text{Overall Score} = \text{round}\left(\frac{P_1 + P_2 + P_3 + P_4 + P_5 + P
 - **Source**: Indexed file paths containing `test` or `spec`.
 - **Formula**:
   - If at least 1 test/spec file exists:
-    $$\text{Testing Score} = \min\bigl(100.0,\; 30.0 + (\text{test\_files\_count} \times 15.0)\bigr)$$
+    $$\text{Testing Score} = \min\bigl(100.0,\; 30.0 + (\text{test files count} \times 15.0)\bigr)$$
   - If 0 test/spec files exist: `20.0`
 
 ---
@@ -108,7 +108,7 @@ $$\text{Overall Score} = \text{round}\left(\frac{P_1 + P_2 + P_3 + P_4 + P_5 + P
 - **Source**: Presence of recognized configuration and build manifests:
   `.env.example`, `.gitignore`, `Dockerfile`, `docker-compose.yml`, `render.yaml`, `requirements.txt`, `pyproject.toml`, `package.json`, `tsconfig.json`, `vite.config.js`, `vite.config.ts`, `next.config.js`, `next.config.mjs`, `index.html`.
 - **Formula**:
-  $$\text{Configuration Score} = \min\bigl(100.0,\; 25.0 + (\text{cfg\_signals\_count} \times 15.0)\bigr)$$
+  $$\text{Configuration Score} = \min\bigl(100.0,\; 25.0 + (\text{config signals count} \times 15.0)\bigr)$$
 
 ---
 
