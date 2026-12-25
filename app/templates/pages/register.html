@@ -31,6 +31,7 @@
             name="email"
             type="email"
             required
+            autocomplete="username"
             value="{{ email or '' }}"
             placeholder="engineer@company.com"
             class="w-full px-4 py-2.5 rounded-xl bg-navy-950/80 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-sky-400 transition"
@@ -45,6 +46,7 @@
             type="text"
             required
             minlength="3"
+            autocomplete="nickname"
             value="{{ username or '' }}"
             placeholder="shreyan_dev"
             class="w-full px-4 py-2.5 rounded-xl bg-navy-950/80 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-sky-400 transition"
@@ -57,6 +59,7 @@
             id="full_name"
             name="full_name"
             type="text"
+            autocomplete="name"
             value="{{ full_name or '' }}"
             placeholder="John Shreyan"
             class="w-full px-4 py-2.5 rounded-xl bg-navy-950/80 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-sky-400 transition"
@@ -71,6 +74,7 @@
             type="password"
             required
             minlength="8"
+            autocomplete="new-password"
             placeholder="••••••••"
             class="w-full px-4 py-2.5 rounded-xl bg-navy-950/80 border border-slate-700/80 text-white placeholder-slate-500 text-sm focus:outline-none focus:border-sky-400 transition"
           />
