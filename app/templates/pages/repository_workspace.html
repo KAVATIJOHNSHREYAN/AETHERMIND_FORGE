@@ -11,7 +11,18 @@
     <p class="text-sm text-slate-400 mt-1">{{ repo.description or "Engineering intelligence workspace." }}</p>
   </div>
 
-  <div class="flex items-center gap-3">
+  <div class="flex flex-wrap items-center gap-3">
+    {% if not needs_init %}
+    <form method="post" action="/repositories/{{ repo.id }}/run-all">
+      <button
+        type="submit"
+        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition neon-glow"
+      >
+        <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+        <span>Run Full Intelligence Suite</span>
+      </button>
+    </form>
+    {% endif %}
     {% if repo.html_url %}
     <a
       href="{{ repo.html_url }}"
@@ -59,26 +70,86 @@
   </form>
 </div>
 {% else %}
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+<!-- Primary Metadata Row -->
+<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
   <div class="glass-panel rounded-2xl p-4">
     <span class="text-xs text-slate-400">Active Branch</span>
-    <div class="text-lg font-bold text-sky-400 mt-1">{{ workspace.active_branch }}</div>
+    <div class="text-lg font-bold text-sky-400 mt-1 truncate">{{ workspace.active_branch }}</div>
   </div>
   <div class="glass-panel rounded-2xl p-4">
-    <span class="text-xs text-slate-400">Language</span>
-    <div class="text-lg font-bold text-white mt-1">{{ repo.primary_language or 'Multi' }}</div>
+    <span class="text-xs text-slate-400">Indexed Files</span>
+    <div class="text-lg font-bold text-white mt-1">{{ total_files }}</div>
+  </div>
+  <div class="glass-panel rounded-2xl p-4">
+    <span class="text-xs text-slate-400">Lines of Code</span>
+    <div class="text-lg font-bold text-indigo-300 mt-1">{{ "{:,}".format(total_lines) }}</div>
   </div>
   <div class="glass-panel rounded-2xl p-4">
     <span class="text-xs text-slate-400">Workspace Size</span>
-    <div class="text-lg font-bold text-indigo-300 mt-1">{{ "%.2f"|format(workspace.size_bytes / 1024 / 1024) }} MB</div>
+    <div class="text-lg font-bold text-slate-200 mt-1">{{ "%.2f"|format(workspace.size_bytes / 1024 / 1024) }} MB</div>
+  </div>
+  <div class="glass-panel rounded-2xl p-4">
+    <span class="text-xs text-slate-400">Stars / Forks</span>
+    <div class="text-lg font-bold text-amber-300 mt-1">{{ repo.stars_count }} / {{ repo.forks_count }}</div>
   </div>
   <div class="glass-panel rounded-2xl p-4">
     <span class="text-xs text-slate-400">Latest Commit</span>
     <div class="text-sm font-mono text-emerald-400 mt-1 truncate">{{ workspace.latest_commit_hash or 'Ready' }}</div>
+    {% if workspace.latest_commit_message %}
+    <div class="text-[11px] text-slate-400 truncate mt-0.5" title="{{ workspace.latest_commit_message }}">{{ workspace.latest_commit_message }}</div>
+    {% endif %}
   </div>
 </div>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+<!-- Live Intelligence Scores & Language Distribution -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+  <div class="lg:col-span-2 glass-panel rounded-2xl p-5">
+    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Engineering Intelligence Status</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+      <div class="rounded-xl bg-navy-950/70 border border-slate-800 p-3">
+        <span class="text-slate-400">Health Score</span>
+        <div class="text-xl font-extrabold text-emerald-400 mt-1">{{ health_snapshot.overall_score ~ '/100' if health_snapshot else 'Pending' }}</div>
+      </div>
+      <div class="rounded-xl bg-navy-950/70 border border-slate-800 p-3">
+        <span class="text-slate-400">Code Quality</span>
+        <div class="text-xl font-extrabold text-sky-400 mt-1">{{ analysis_report.quality_score ~ '/100' if analysis_report else 'Pending' }}</div>
+      </div>
+      <div class="rounded-xl bg-navy-950/70 border border-slate-800 p-3">
+        <span class="text-slate-400">Security Score</span>
+        <div class="text-xl font-extrabold text-amber-400 mt-1">{{ sec_report.security_score ~ '/100' if sec_report else 'Pending' }}</div>
+      </div>
+      <div class="rounded-xl bg-navy-950/70 border border-slate-800 p-3">
+        <span class="text-slate-400">Architecture</span>
+        <div class="text-sm font-bold text-indigo-300 mt-1.5 truncate">{{ arch_report.detected_pattern if arch_report else 'Pending' }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="glass-panel rounded-2xl p-5">
+    <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Language Breakdown</h2>
+    {% if lang_stats %}
+    <div class="space-y-2">
+      {% for lang, count, lines in lang_stats[:4] %}
+      {% set pct = ((count / total_files) * 100) if total_files > 0 else 0 %}
+      <div>
+        <div class="flex justify-between text-xs mb-0.5">
+          <span class="text-slate-200">{{ lang }}</span>
+          <span class="text-slate-400">{{ count }} files ({{ "%.0f"|format(pct) }}%)</span>
+        </div>
+        <div class="w-full h-1.5 rounded-full bg-navy-950 overflow-hidden">
+          <div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-500" style="width: {{ pct }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-xs text-slate-400">No source files indexed yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Engineering Modules Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
   {% for title, desc, href, icon in [
     ('File Explorer', 'Browse indexed directories and language stats.', '/workspaces/' ~ workspace.id ~ '/explorer', 'folder-tree'),
     ('Static Analysis', 'Complexity, maintainability, and code issues.', '/workspaces/' ~ workspace.id ~ '/analysis', 'cpu'),
@@ -87,10 +158,12 @@
     ('API Explorer', 'Discovered REST, WebSocket, and GraphQL routes.', '/workspaces/' ~ workspace.id ~ '/apis', 'radar'),
     ('Database Intelligence', 'Reconstructed tables, ERDs, and optimizations.', '/workspaces/' ~ workspace.id ~ '/database', 'database'),
     ('AI Copilot', 'Repository-grounded engineering intelligence.', '/workspaces/' ~ workspace.id ~ '/copilot', 'sparkles'),
+    ('AI Software Architect', 'System evolution & feature strategy planner.', '/workspaces/' ~ workspace.id ~ '/architect', 'compass'),
     ('Documentation & README', 'Versioned AI README generator & export.', '/workspaces/' ~ workspace.id ~ '/docs', 'file-text'),
     ('Engineering Health', '9-pillar deterministic health score.', '/workspaces/' ~ workspace.id ~ '/health', 'gauge'),
     ('Refactoring Planner', 'Prioritized P0-P3 improvement roadmap.', '/workspaces/' ~ workspace.id ~ '/refactor', 'wrench'),
     ('Semantic Search', 'Natural-language code search.', '/workspaces/' ~ workspace.id ~ '/search', 'search'),
+    ('PR Diff Review', 'Automated commit/branch change intelligence.', '/workspaces/' ~ workspace.id ~ '/pr-review', 'git-pull-request'),
     ('Executive Reports', 'Downloadable Markdown, HTML, and JSON reports.', '/workspaces/' ~ workspace.id ~ '/reports', 'file-bar-chart')
   ] %}
   <a href="{{ href }}" class="glass-panel glass-panel-hover rounded-2xl p-5 flex items-start gap-3">
@@ -104,5 +177,21 @@
   </a>
   {% endfor %}
 </div>
+
+<!-- README.md Preview (if present in repository) -->
+{% if readme_preview %}
+<div x-data="{ open: false }" class="glass-panel rounded-2xl p-5">
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <i data-lucide="book-open" class="w-4 h-4 text-sky-400"></i>
+      <h2 class="text-sm font-semibold text-white">Repository README.md Preview</h2>
+    </div>
+    <button type="button" @click="open = !open" class="text-xs text-sky-400 hover:underline font-medium">
+      <span x-text="open ? 'Collapse' : 'Expand README'"></span>
+    </button>
+  </div>
+  <pre x-show="open" x-transition class="mt-4 p-4 rounded-xl bg-navy-950/80 border border-slate-800 text-xs text-slate-300 overflow-x-auto whitespace-pre-wrap font-mono">{{ readme_preview }}</pre>
+</div>
+{% endif %}
 {% endif %}
 {% endblock %}

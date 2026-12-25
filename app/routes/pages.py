@@ -224,6 +224,46 @@ def repository_workspace_page(
         )
 
     ws = WorkspaceRepository(db).get_by_user_and_repo(current_user.id, repo.id)
+    needs_init = not (ws and ws.status == "ready")
+
+    lang_stats = []
+    total_files = 0
+    total_lines = 0
+    analysis_report = None
+    arch_report = None
+    sec_report = None
+    health_snapshot = None
+    readme_preview = None
+
+    if not needs_init and ws:
+        from pathlib import Path
+        from app.models.architecture import ArchitectureReport
+        from app.repositories.analysis_repository import AnalysisRepository
+        from app.repositories.file_index_repository import FileIndexRepository
+        from app.services.health_score_service import HealthScoreService
+        from app.services.security_intel_service import SecurityIntelService
+
+        lang_stats = FileIndexRepository(db).get_language_distribution(ws.id)
+        total_files = sum(row[1] for row in lang_stats)
+        total_lines = sum(row[2] for row in lang_stats)
+        analysis_report = AnalysisRepository(db).get_report_by_workspace(ws.id)
+        arch_report = db.scalar(
+            select(ArchitectureReport).where(ArchitectureReport.workspace_id == ws.id)
+        )
+        sec_hist = SecurityIntelService(db).list_history(ws.id)
+        sec_report = sec_hist[0] if sec_hist else None
+        health_hist = HealthScoreService(db).list_history(ws.id)
+        health_snapshot = health_hist[0] if health_hist else None
+
+        for candidate in ("README.md", "readme.md", "Readme.md"):
+            readme_path = Path(ws.local_path) / candidate
+            if readme_path.exists():
+                try:
+                    readme_preview = readme_path.read_text(encoding="utf-8", errors="ignore")[:3000]
+                except OSError:
+                    pass
+                break
+
     ctx = _base_context(
         request,
         active_page="repositories",
@@ -234,12 +274,72 @@ def repository_workspace_page(
         {
             "repo": repo,
             "workspace": ws,
-            "needs_init": not (ws and ws.status == "ready"),
+            "needs_init": needs_init,
+            "lang_stats": lang_stats,
+            "total_files": total_files,
+            "total_lines": total_lines,
+            "analysis_report": analysis_report,
+            "arch_report": arch_report,
+            "sec_report": sec_report,
+            "health_snapshot": health_snapshot,
+            "readme_preview": readme_preview,
             "error": error,
             "success": success,
         }
     )
     return templates.TemplateResponse(request=request, name="pages/repository_workspace.html", context=ctx)
+
+
+@router.post("/repositories/{repo_id}/run-all")
+def run_full_intelligence_suite(
+    repo_id: int,
+    current_user: User = Depends(require_authenticated_user),
+    db: Session = Depends(get_db),
+):
+    """Run Static Analysis, Architecture Discovery, Security Scan, and Health Score in one click."""
+    from urllib.parse import quote
+    from sqlalchemy import select
+    from app.models.repository import Repository
+    from app.repositories.workspace_repository import WorkspaceRepository
+    from app.services.architecture_service import ArchitectureService
+    from app.services.health_score_service import HealthScoreService
+    from app.services.scanner_service import ScannerService
+    from app.services.security_intel_service import SecurityIntelService
+    from app.services.static_analysis_service import StaticAnalysisService
+    from app.utils.logger import get_logger
+
+    logger = get_logger(__name__)
+    repo = db.scalar(
+        select(Repository).where(
+            Repository.id == repo_id,
+            Repository.user_id == current_user.id,
+        )
+    )
+    if not repo:
+        return RedirectResponse(url="/repositories?error=Repository not found.", status_code=status.HTTP_303_SEE_OTHER)
+
+    ws = WorkspaceRepository(db).get_by_user_and_repo(current_user.id, repo.id)
+    if not ws or ws.status != "ready":
+        return RedirectResponse(url=f"/repositories/{repo_id}?error=Please initialize the workspace first.", status_code=status.HTTP_303_SEE_OTHER)
+
+    try:
+        ScannerService(db).scan_workspace(ws)
+        StaticAnalysisService(db).analyze_workspace(ws)
+        ArchitectureService(db).discover(ws)
+        SecurityIntelService(db).scan_workspace(ws)
+        snap = HealthScoreService(db).compute_snapshot(ws)
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Full intelligence suite failed for repo %s", repo_id)
+        return RedirectResponse(
+            url=f"/repositories/{repo_id}?error={quote(f'Analysis failed: {exc}')}",
+            status_code=status.HTTP_303_SEE_OTHER,
+        )
+
+    return RedirectResponse(
+        url=f"/repositories/{repo_id}?success={quote(f'Full intelligence suite complete! Engineering Health Score: {snap.overall_score}/100.')}",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
 
 
 @router.post("/repositories/{repo_id}/initialize")
