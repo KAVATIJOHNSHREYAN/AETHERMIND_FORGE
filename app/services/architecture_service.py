@@ -27,6 +27,7 @@ def _detect_pattern(dirs: set[str], filenames: set[str]) -> tuple[str, float, li
         if tokens & keys:
             detected_layers.append(label)
 
+    lower_files = {f.lower() for f in filenames}
     if {"domain", "adapters"} <= tokens or {"ports", "adapters"} <= tokens:
         return "Hexagonal Architecture", 90.0, detected_layers
     if (tokens & {"routes", "routers", "api"}) and ("services" in tokens) and ("repositories" in tokens) and ("models" in tokens):
@@ -35,9 +36,13 @@ def _detect_pattern(dirs: set[str], filenames: set[str]) -> tuple[str, float, li
         return "MVC Architecture", 88.0, detected_layers
     if "services" in tokens and len([f for f in filenames if f.lower() == "dockerfile"]) > 1:
         return "Microservices Architecture", 82.0, detected_layers
+    if "package.json" in lower_files and (tokens & {"src", "components", "pages", "app"}):
+        return "Frontend SPA / Component Architecture", 84.0, detected_layers or ["Frontend Components", "Static Assets"]
+    if "index.html" in lower_files and len(detected_layers) <= 1:
+        return "Static Web / Portfolio Architecture", 85.0, detected_layers or ["HTML Pages", "Stylesheets & Scripts", "Static Assets"]
     if len(detected_layers) >= 2:
         return "Modular Monolith", 78.0, detected_layers
-    return "Standard Monolith", 65.0, detected_layers or ["Application Root"]
+    return "Standard Monolith / Flat Project", 70.0, detected_layers or ["Application Root"]
 
 
 def _find_circular_dependencies(edges: dict[str, set[str]]) -> list[list[str]]:

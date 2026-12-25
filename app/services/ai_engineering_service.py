@@ -69,16 +69,31 @@ class AIEngineeringService:
     def _synthesize_grounded_answer(self, workspace: Workspace, question: str) -> tuple[str, list[str]]:
         q = question.lower()
         files = self.index_repo.list_for_workspace(workspace.id, limit=500)
+        if not files:
+            from app.services.scanner_service import ScannerService
+            ScannerService(self.db).scan_workspace(workspace)
+            files = self.index_repo.list_for_workspace(workspace.id, limit=500)
+
         arch = self.db.scalar(
             select(ArchitectureReport).where(ArchitectureReport.workspace_id == workspace.id)
         )
+        if not arch:
+            from app.services.architecture_service import ArchitectureService
+            arch = ArchitectureService(self.db).discover(workspace)
+
         analysis = self.analysis_repo.get_report_by_workspace(workspace.id)
+        if not analysis:
+            from app.services.static_analysis_service import StaticAnalysisService
+            analysis = StaticAnalysisService(self.db).analyze_workspace(workspace)
         file_analyses = (
             self.analysis_repo.list_file_analyses(analysis.id, sort_by="complexity")
             if analysis
             else []
         )
         sec_history = self.sec_svc.list_history(workspace.id)
+        if not sec_history:
+            self.sec_svc.scan_workspace(workspace)
+            sec_history = self.sec_svc.list_history(workspace.id)
         latest_sec = sec_history[0] if sec_history else None
         sec_findings = self.sec_svc.list_findings(latest_sec.id) if latest_sec else []
 

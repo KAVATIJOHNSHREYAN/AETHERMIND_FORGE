@@ -298,8 +298,12 @@ def workspace_analysis(
 
     settings = get_settings()
     repo = db.get(Repository, ws.repository_id)
+    if not FileIndexRepository(db).list_for_workspace(ws.id, limit=1):
+        ScannerService(db).scan_workspace(ws)
     analysis_repo = AnalysisRepository(db)
     report = analysis_repo.get_report_by_workspace(ws.id)
+    if not report:
+        report = StaticAnalysisService(db).analyze_workspace(ws)
     file_analyses = analysis_repo.list_file_analyses(report.id, sort_by=sort) if report else []
     breakdown = json.loads(report.summary_json) if report else {}
 
@@ -397,9 +401,13 @@ def workspace_architecture(
 
     settings = get_settings()
     repo = db.get(Repository, ws.repository_id)
+    if not FileIndexRepository(db).list_for_workspace(ws.id, limit=1):
+        ScannerService(db).scan_workspace(ws)
     report = db.scalar(
         select(ArchitectureReport).where(ArchitectureReport.workspace_id == ws.id)
     )
+    if not report:
+        report = ArchitectureService(db).discover(ws)
 
     return templates.TemplateResponse(
         request=request,
@@ -459,8 +467,13 @@ def workspace_security(
 
     settings = get_settings()
     repo = db.get(Repository, ws.repository_id)
+    if not FileIndexRepository(db).list_for_workspace(ws.id, limit=1):
+        ScannerService(db).scan_workspace(ws)
     sec_svc = SecurityIntelService(db)
     history = sec_svc.list_history(ws.id)
+    if not history:
+        sec_svc.scan_workspace(ws)
+        history = sec_svc.list_history(ws.id)
     latest = history[0] if history else None
     findings = sec_svc.list_findings(latest.id, severity=severity, search=q) if latest else []
     dependencies = json.loads(latest.dependencies_json) if latest else []
@@ -571,8 +584,13 @@ def workspace_docs(
 
     settings = get_settings()
     repo = db.get(Repository, ws.repository_id)
+    if not FileIndexRepository(db).list_for_workspace(ws.id, limit=1):
+        ScannerService(db).scan_workspace(ws)
     doc_svc = DocumentationService(db)
     versions = doc_svc.list_versions(ws.id)
+    if not versions:
+        doc_svc.generate(ws)
+        versions = doc_svc.list_versions(ws.id)
     active_doc = (
         doc_svc.get_version(version_id, ws.id)
         if version_id
@@ -687,8 +705,13 @@ def workspace_health(
 
     settings = get_settings()
     repo = db.get(Repository, ws.repository_id)
+    if not FileIndexRepository(db).list_for_workspace(ws.id, limit=1):
+        ScannerService(db).scan_workspace(ws)
     health_svc = HealthScoreService(db)
     history = health_svc.list_history(ws.id)
+    if not history:
+        health_svc.compute_snapshot(ws)
+        history = health_svc.list_history(ws.id)
     latest = history[0] if history else None
 
     return templates.TemplateResponse(
@@ -789,8 +812,13 @@ def workspace_refactor(
 
     settings = get_settings()
     repo = db.get(Repository, ws.repository_id)
+    if not FileIndexRepository(db).list_for_workspace(ws.id, limit=1):
+        ScannerService(db).scan_workspace(ws)
     planner = RefactoringPlannerService(db)
     plans = planner.list_plans(ws.id)
+    if not plans:
+        planner.generate_plan(ws)
+        plans = planner.list_plans(ws.id)
     active_plan = planner.get_plan(plan_id, ws.id) if plan_id else (plans[0] if plans else None)
     items = planner.list_items(active_plan.id, search=q) if active_plan else []
 
@@ -898,8 +926,12 @@ def workspace_apis(
 
     settings = get_settings()
     repo = db.get(Repository, ws.repository_id)
+    if not FileIndexRepository(db).list_for_workspace(ws.id, limit=1):
+        ScannerService(db).scan_workspace(ws)
     api_svc = APIDiscoveryService(db)
     report = api_svc.get_latest_report(ws.id)
+    if not report:
+        report = api_svc.discover(ws)
     endpoints = api_svc.list_endpoints(report.id, method=method, search=q) if report else []
 
     return templates.TemplateResponse(
@@ -980,7 +1012,12 @@ def workspace_database(
 
     settings = get_settings()
     repo = db.get(Repository, ws.repository_id)
-    report = DatabaseIntelService(db).get_latest(ws.id)
+    if not FileIndexRepository(db).list_for_workspace(ws.id, limit=1):
+        ScannerService(db).scan_workspace(ws)
+    db_svc = DatabaseIntelService(db)
+    report = db_svc.get_latest(ws.id)
+    if not report:
+        report = db_svc.discover(ws)
 
     return templates.TemplateResponse(
         request=request,
